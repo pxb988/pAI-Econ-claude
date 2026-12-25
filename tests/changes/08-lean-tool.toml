@@ -1095,3 +1095,42 @@ after = '''
                     help="the researcher's verbatim answer")
     sp.set_defaults(func=cmd_unlock)
 '''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_lock.py"
+reason = "模板开头注释里的示例 def P1_stmt 会被当成真命题，审计永远缺它的证明；提取命题前先去掉全部注释"
+before = '''
+from typing import Dict, List, Optional
+'''
+after = '''
+from typing import Dict, List, Optional
+
+from econlean_audit import strip_comments
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_lock.py"
+reason = "模板开头注释里的示例 def P1_stmt 会被当成真命题，审计永远缺它的证明；提取命题前先去掉全部注释"
+before = '''
+    text = _normalized_source(approved_file)
+    # Strip line comments so a commented-out definition is not picked up.
+    text = re.sub(r"--[^\n]*", "", text)
+'''
+after = '''
+    # Strip comments so a commented-out definition is not picked up. The template's
+    # own header shows `def P1_stmt : Prop` as an example.
+    text = strip_comments(_normalized_source(approved_file))
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_lock.py"
+reason = "模板开头注释里的示例 def P1_stmt 会被当成真命题，审计永远缺它的证明；提取命题前先去掉全部注释"
+before = '''
+    text = _normalized_source(approved_file)
+    text = re.sub(r"--[^\n]*", "", text)
+    bodies: Dict[str, str] = {}
+'''
+after = '''
+    text = strip_comments(_normalized_source(approved_file))
+    bodies: Dict[str, str] = {}
+'''

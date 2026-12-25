@@ -265,7 +265,6 @@ class Project(LeanCase):
     """一个已经 `init` 并锁定占位命题 P0 的研究工作区。"""
 
     WORKSPACE = "Exploration/Project 001"
-    STATEMENT = "def P0_stmt : Prop := ∀ a : ℝ, PlaceholderDomain a → placeholderObjective a 0 = 0"
     GOOD = "theorem P0 : P0_stmt := by\n  intro a _ha\n  unfold placeholderObjective\n  ring\n"
 
     def setUp(self):
@@ -273,8 +272,6 @@ class Project(LeanCase):
         self.machine.install_lean()
         self.folder = self.machine.folder / self.WORKSPACE
         self.assertEqual(self.run_tool("init").exit_code, 0)
-        # 不用模板原文：它开头注释里的示例 `def P1_stmt` 会被工具当成第二个命题，审计永远缺它的证明。
-        self.write_lean("ApprovedStatements", "ModelDefinitions", self.STATEMENT)
         self.assertEqual(self.lock().output["status"], "LOCKED")
 
     def write_lean(self, name: str, imports: str, body: str) -> None:
@@ -400,6 +397,17 @@ class VerifiedStatus(Project):
 
     def revise_statement(self):
         self.write_lean("ApprovedStatements", "ModelDefinitions", self.REVISED)
+
+    def test_statements_inside_comments_are_not_targets(self):
+        """模板开头的注释里就有示例 `def P1_stmt`；被注释掉的旧命题也不算。"""
+        self.assertEqual(self.lock().output["approved_statements"], ["P0_stmt"])
+        real = "def P0_stmt : Prop := ∀ a : ℝ, 0 < a → placeholderObjective a 0 = 0"
+        self.write_lean("ApprovedStatements", "ModelDefinitions",
+                        f"/- 旧版 /- 嵌套 -/\ndef P2_stmt : Prop := True\n-/\n-- def P3_stmt : Prop := True\n{real}\n\n"
+                        "/-- 说明 -/\ndef P4_stmt : Prop := True")
+        self.assertEqual(self.lock().output["approved_statements"], ["P0_stmt", "P4_stmt"])
+        lock = json.loads(self.lock_file.read_text(encoding="utf-8"))
+        self.assertEqual(lock["approved_statements"]["P0_stmt"]["statement_normalized"], real.split(":= ")[1])
 
     def test_a_new_attempt_withdraws_it_until_the_next_audit(self):
         self.attempt("missing lemma")

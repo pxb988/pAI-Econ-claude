@@ -38,6 +38,8 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from econlean_audit import strip_comments
+
 SCHEMA_VERSION = "1.0"
 
 # Files whose content defines the mathematical meaning of the claim. Editing any
@@ -73,9 +75,9 @@ def _normalized_source(path: Path) -> str:
 
 def extract_statement_names(approved_file: Path) -> List[str]:
     """Find the ``*_stmt`` Prop definitions in ApprovedStatements.lean."""
-    text = _normalized_source(approved_file)
-    # Strip line comments so a commented-out definition is not picked up.
-    text = re.sub(r"--[^\n]*", "", text)
+    # Strip comments so a commented-out definition is not picked up. The template's
+    # own header shows `def P1_stmt : Prop` as an example.
+    text = strip_comments(_normalized_source(approved_file))
     names = re.findall(r"^\s*(?:noncomputable\s+)?def\s+([A-Za-z_][A-Za-z0-9_']*_stmt)\s*:\s*Prop",
                        text, flags=re.MULTILINE)
     seen, out = set(), []
@@ -92,8 +94,7 @@ def extract_statement_bodies(approved_file: Path) -> Dict[str, str]:
     Hashing each statement separately means the report can say which claim's
     statement changed, not merely that the file changed.
     """
-    text = _normalized_source(approved_file)
-    text = re.sub(r"--[^\n]*", "", text)
+    text = strip_comments(_normalized_source(approved_file))
     bodies: Dict[str, str] = {}
     pattern = re.compile(
         r"^\s*(?:noncomputable\s+)?def\s+([A-Za-z_][A-Za-z0-9_']*_stmt)\s*:\s*Prop\s*:=",
