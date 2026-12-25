@@ -1,0 +1,18 @@
+# 任务 09 的有意改动：Lean 保护改为逐段判断，并覆盖 Mathlib、命题锁和 Lean 工具的记录。
+# 格式见 AGENTS.md 的“有意改动清单”。
+
+[[rewritten]]
+file = "scripts/hooks/guard-lean.sh"
+reason = "原来只要命令里出现 lean_verify.py 或 --version 就整条放行，又会误拦只是提到 lean 的命令，读的还是旧位置的设置；改由 guard_lean.py 判断，开头的说明和提示原文基本保留。行为由 tests/test_guard_lean.py 保证"
+
+[[rewritten]]
+file = "scripts/hooks/protect-files.sh"
+reason = "在任务 07 的重写之上，第三条规则（锁定后的 Lean 命题文件）也移入 protect_files.py，提示原文保留，从此也认得终端写法；并新增第四条（Lean 工具的次数、命题锁和状态记录，搜索日志只许追加）。行为由 tests/test_guard_records.py 和 tests/test_protect_files.py 保证"
+
+[[new_file]]
+file = "scripts/hooks/guard_lean.py"
+reason = "判断是否直接运行 Lean、是否写入实际使用的 Mathlib，以及提示文字"
+
+[[new_file]]
+file = "scripts/hooks/tool_call.py"
+reason = "两个保护脚本共用的外壳：读 hook 输入、限时、写出提示、换算文件的真实位置"

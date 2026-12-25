@@ -85,6 +85,7 @@ class _Reader:
         redirects: list = []
         heredocs: list = []
         cases = 0  # 还没遇到 esac 的 case；这期间的右括号属于 `模式)`
+        pattern = 0  # case 的模式从 items 的哪里开始；`a|b)` 里的 a 会先被当成一条命令
 
         def finish():
             nonlocal words, redirects
@@ -123,7 +124,11 @@ class _Reader:
                 redirects.append((operator, target))
             elif char in ";|&":
                 finish()
+                if self.text.startswith(";;", self.at):
+                    pattern = len(items)
                 self.at += 1
+            elif char == "(" and any(_plain(word) == "[[" for word in words):
+                self.skip_parentheses()
             elif char == "(":
                 finish()
                 if self.text.startswith("((", self.at):
@@ -136,11 +141,15 @@ class _Reader:
                 if closer and not cases:
                     finish()
                     return items
+                if cases:
+                    del items[pattern:]
                 words, redirects = [], []
             else:
                 word = self.word()
                 if all(_plain(earlier) in _KEYWORDS for earlier in words):
                     cases += {"case": 1, "esac": -1}.get(_plain(word), 0)
+                    if _plain(word) == "case":
+                        pattern = len(items) + 1  # 跳过 `case … in` 这一条本身
                 words.append(word)
         if closer:
             raise Unreadable("括号没有闭合")
@@ -152,10 +161,13 @@ class _Reader:
         while self.at < len(self.text) and self.text[self.at] not in " \t\r\n;|&<>)":
             char = self.text[self.at]
             if char == "(":
-                if len(parts) == 1 and parts[0].kind == "text" and _ASSIGNMENT.fullmatch(parts[0].value):
-                    self.skip_parentheses()  # 数组：名称=(…)
-                    parts.append(_Part("unknown", None))
-                break
+                array = len(parts) == 1 and parts[0].kind == "text" and _ASSIGNMENT.fullmatch(parts[0].value)
+                function = self.text.startswith("()", self.at)
+                if not array and (not parts or function or _plain(parts) in _KEYWORDS):
+                    break
+                self.skip_parentheses()  # 数组 `名称=(…)`，或 zsh 的通配符 `*.(a|b)`
+                parts.append(_Part("unknown", None))
+                continue
             if char == "'":
                 end = self.find("'", self.at + 1)
                 parts.append(_Part("text", self.text[self.at + 1:end]))
@@ -262,7 +274,7 @@ class _Reader:
 
 # 放在真正的程序前面的命令 → 它自己哪些单字母选项后面还要跟一个值。
 _PREFIXES = {
-    "sudo": "CDghpRrTtu", "env": "CSuP", "nohup": "", "nice": "n", "time": "", "timeout": "ks", "command": "",
+    "sudo": "CDghpRrTtu", "env": "CSuP", "nohup": "", "nice": "n", "time": "fo", "timeout": "ks", "gtimeout": "ks", "command": "",
     "builtin": "", "exec": "a", "noglob": "", "caffeinate": "tw", "xargs": "EIJLnPRSs",
 }
 _CONTROL = {"for", "case", "esac", "fi", "done", "}"}
@@ -360,7 +372,7 @@ class _Shell:
                 if not option.startswith("-"):
                     break
                 at += 2 if len(option) == 2 and option[1] in _PREFIXES[program] else 1
-            if program == "timeout":
+            if program in ("timeout", "gtimeout"):
                 at += 1
             if at >= len(words) or (program == "command" and at > 1):  # `command -v lean` 只是查询
                 break

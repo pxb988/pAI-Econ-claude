@@ -1,23 +1,23 @@
-"""判断一次工具调用会不会误改原始想法或已记录的证据。由 protect-files.sh 调用。
-
-标准输入是 Claude Code 的 hook JSON。要拦截时，把给 Claude 的提示写到标准输出；放行时不输出。
-退出码没有含义：`python3` 找不到脚本时自己就会退出 2，恰好是拦截信号，所以 protect-files.sh 只看输出。
+"""判断一次工具调用会不会误改受保护的研究文件。由 protect-files.sh 调用。
 
 判断规则：
 - 原始想法 `initial_context/hypothesis.md`：可以新建；已有的不能改、覆盖、删除或移走。
 - 证据 `verification/{derivations,counterexamples,numerical}/`：可以新建和追加；原有的每一行都要留着。
+- 已锁定的 Lean 命题文件：锁还在时不能改；没锁或解除锁定后可以。
+- Lean 工具的记录（次数、命题锁、状态）：只由 Lean 工具写，也不能手工新建。
+- Lean 搜索日志：与证据相同，可以追加。流程要求 Claude 往里记，工具也不拿它判断状态。
 """
 
-import json
 import os
-import signal
-import sys
 
 import shell_commands
+import tool_call
 
-TIME_LIMIT = 2  # 秒。超时由系统信号直接结束进程，没有输出，也就是放行
-IDEA, EVIDENCE = "idea", "evidence"
+IDEA, EVIDENCE, STATEMENT, RECORD = "idea", "evidence", "statement", "record"
 EVIDENCE_FOLDERS = {"derivations", "counterexamples", "numerical"}
+STATEMENT_FILES = {"modeldefinitions.lean", "approvedstatements.lean"}
+RECORD_FILES = {"lean_budget.json", "statement_lock.json", "statement_lock_released.json",
+                "lean_verification_status.json"}
 
 IDEA_ADVICE = """This is the researcher's original idea. It is written once and then left alone:
 no edits, additions, overwrites, deletions or moves.
@@ -35,28 +35,49 @@ What works:
 
 Do not rewrite, overwrite, delete or move the recorded file."""
 
-LIMITS = """This check catches common mistakes; it is not absolute protection. Do not look for
-a way around it. If the researcher wants this exact change, ask them to make it."""
+STATEMENT_ADVICE = f"""This file is locked by a Stage 7a formalization approval.
+
+Only Proofs.lean may change during proof search. Editing the model definitions or the approved statements replaces the proposition the researcher reviewed, and the integrity audit reports STATEMENT LOCK VIOLATION.
+
+If the proposition needs a different assumption, return to Stage 5 (Assumption Audit) and Stage 6 (Proposition Generation), revise it there, re-run the formalization audit, and take a fresh approval. The revised claim is a new claim at NOT VERIFIED.
+
+The file can be edited again after `lean_verify.py unlock`, which records the
+researcher's own agreement to revise the proposition. When that is appropriate:
+{os.path.join(tool_call.SKILL_ROOT, "references", "prompts", "07a-formal-verification.md")}, section 6."""
+
+RECORD_ADVICE = """Only the Lean tool writes this record: the attempt counter, the statement lock
+and the verification status. A hand-made entry would let an unproved claim pass
+as verified.
+
+Use `lean_verify.py` instead: `status` and `budget` show it; `attempt`, `audit`,
+`lock`, `unlock` and `skip` update it. Only the researcher extends a budget, with
+`budget --extend`. Notes on a proof search can be appended to
+verification/lean/lean_proof_search_log.jsonl."""
+
+ADVICE = {IDEA: IDEA_ADVICE, EVIDENCE: EVIDENCE_ADVICE, STATEMENT: STATEMENT_ADVICE, RECORD: RECORD_ADVICE}
 
 
 def kind(path):
-    """路径属于原始想法、证据，还是都不是（None）。比较时不分大小写，与 macOS 的文件系统一致。"""
+    """路径属于哪一类受保护的文件；都不是就返回 None。比较时不分大小写，与 macOS 的文件系统一致。"""
     parts = path.casefold().split("/")
     if parts[-2:] == ["initial_context", "hypothesis.md"]:
         return IDEA
     for folder, inside in zip(parts, parts[1:-1]):
         if folder == "verification" and inside in EVIDENCE_FOLDERS and "__pycache__" not in parts:
             return EVIDENCE
+    folder, name, workspace = parts[-3:-1], parts[-1], "/".join(path.split("/")[:-3])
+    if folder == ["lean_proofs", "econlean"] and name in STATEMENT_FILES:
+        return STATEMENT if os.path.isfile(f"{workspace}/verification/lean/statement_lock.json") else None
+    if folder == ["verification", "lean"] and name == "lean_proof_search_log.jsonl":
+        return EVIDENCE
+    if folder == ["verification", "lean"] and name in RECORD_FILES:
+        return RECORD if os.path.isdir(workspace) else None  # 整个工作区复制到新位置时，目标还不存在
     return None
 
 
 def protection(path, removing=False):
     """同 kind，但按文件的真实位置判断：写出来的路径、解析软链接后的路径，任何一个符合就算。"""
-    folder, name = os.path.split(path.rstrip("/"))
-    places = [os.path.normpath(path), os.path.join(os.path.realpath(folder), name)]
-    if not removing:  # 删除或移走一个链接，动的只是链接本身
-        places.append(os.path.realpath(path))
-    return next(filter(None, map(kind, places)), None)
+    return next(filter(None, map(kind, tool_call.places(path, removing))), None)
 
 
 def keeps_every_line(old, new):
@@ -68,8 +89,10 @@ def keeps_every_line(old, new):
 
 def edit_breaks(tool_input, cwd):
     """编辑工具：返回会被破坏的 (类别, 路径)，没有就返回 None。"""
-    path = os.path.normpath(os.path.join(cwd, os.path.expanduser(tool_input["file_path"])))
+    path = tool_call.edited_file(tool_input, cwd)
     found = protection(path)
+    if found in (STATEMENT, RECORD):
+        return found, path
     if not found or not os.path.isfile(path):
         return None
     if found == EVIDENCE:
@@ -99,35 +122,24 @@ def command_breaks(command, cwd):
                         found = kind(inside)
                         if found:
                             return found, inside
-            elif os.path.isfile(path):
-                found = protection(path, removing)
+                continue
+            found = protection(path, removing)
+            if found in (STATEMENT, RECORD) and not (removing and not os.path.lexists(path)):
+                return found, path
+            if os.path.isfile(path):
                 keeps = how == shell_commands.ADD or (not removing and os.path.getsize(path) == 0)
                 if found == IDEA or (found == EVIDENCE and not keeps):
                     return found, path
     return None
 
 
-def message(found, path):
-    advice = IDEA_ADVICE if found == IDEA else EVIDENCE_ADVICE
-    return f"BLOCKED by protect-files.sh\n\nThis would change a protected file: {path}\n\n{advice}\n\n{LIMITS}\n"
-
-
-def main():
-    signal.setitimer(signal.ITIMER_REAL, TIME_LIMIT)
-    try:
-        payload = json.loads(sys.stdin.buffer.read())
-        tool_input, cwd = payload["tool_input"], payload.get("cwd") or os.getcwd()
-        broken = None
-        if "command" in tool_input:
-            broken = command_breaks(tool_input["command"], cwd)
-        elif "file_path" in tool_input:
-            broken = edit_breaks(tool_input, cwd)
-    except Exception as error:  # 读不懂就放行，原因留在调试日志里
-        print(f"protect_files.py: allowed, could not judge this call: {error!r}", file=sys.stderr)
-        return
-    if broken:
-        sys.stdout.buffer.write(message(*broken).encode("utf-8", "replace"))
+def judge(tool_input, cwd):
+    breaks = command_breaks(tool_input["command"], cwd) if "command" in tool_input else edit_breaks(tool_input, cwd)
+    if not breaks:
+        return None
+    found, path = breaks
+    return f"This would change a protected file: {path}\n\n{ADVICE[found]}"
 
 
 if __name__ == "__main__":
-    main()
+    tool_call.answer("protect-files.sh", judge)
