@@ -14,7 +14,7 @@
 | `tools/` | 维护仓库用的脚本 | 否 |
 | `tests/` | 自动检查；`tests/changes/` 是有意改动清单 | 否 |
 | `AGENTS.md`、`docs/adr/`、`GLOSSARY.md` | 本 fork 的规则、决策和术语 | 否 |
-| `CLAUDE.md` | 引用本文件；原作者的规则暂时保留，里面的旧路径按下面的对照表换算 | 否 |
+| `CLAUDE.md` | 只有一行，引用本文件；原作者写在这里的规则已搬进 Skill 本体 | 否 |
 | `Exploration/`、`examples/`、`legacy/`、`figures/`、`README*.md`、`CHANGELOG.md`、`THEORETICAL_ECON_MIGRATION_PLAN.md`、`docs/` 下的其余文件 | 原作者的示例和文档，保持原文 | 否 |
 
 - `SKILL.md` 只能出现在 `skills/econ-theory/`。根目录一旦有 `SKILL.md`，npx 会把整个仓库装进去。
@@ -41,7 +41,15 @@
 2. 入口的章节顺序。
 3. 维护者确认过的修正和新增文字。首轮整理的依据是维护者本地的规格 `.scratch/econ-theory-skill/spec.md`（不提交）。
 
-后两种逐处登记到有意改动清单。想润色原文，或发现范围之外的错误时，先告诉维护者，由维护者决定改不改。
+第 2 种记在 `tests/baseline.toml` 的 `[split]` 对照表里：原文切成段，每段写明搬去哪个文件，段内顺序不变，段与段之间的分隔线 `---` 不搬。第 3 种逐处登记到有意改动清单。想润色原文，或发现范围之外的错误时，先告诉维护者，由维护者决定改不改。
+
+## 入口的长度
+
+对话压缩后，Claude Code 只重新载入一个 skill 开头约 5,000 tokens，所以 `SKILL.md` 分两段，以 `## Welcome Message` 为界：前段放整个流程都要用的规则，后段放只在启动时用的内容。
+
+- 上限：全文 500 行、20,000 字符，前段 14,000 字符，都含 frontmatter。放不下时，把细节放进 `references/`，入口留一句指路。
+- “不可降级的结论”和“两个硬性停止”只写在入口前段；凡是写“失败两次可带说明继续”的地方，都要同时写它的例外。
+- 引用别的章节，写成 `` `references/gate-rules.md → 章节标题` ``，自动检查会确认章节存在。
 
 ## 路径写法
 
