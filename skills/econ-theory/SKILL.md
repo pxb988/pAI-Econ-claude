@@ -26,6 +26,8 @@ Installed at: `${CLAUDE_SKILL_DIR}`
 
 Every `references/…`, `assets/…` and `scripts/…` path, here and in the files this skill points to, is relative to it. In a command, replace `<SKILL_ROOT>` with it. Workspace paths such as `outputs/…` are not.
 
+Start folder, where Claude Code was started: `${CLAUDE_PROJECT_DIR}`
+
 ## Where to Continue
 
 New run: `## Welcome Message`, then `## Getting Started`. Otherwise, before every step:
@@ -114,7 +116,7 @@ These bind every output and reply. Full text, required before writing citations,
 ## Resume Protocol
 
 If invoked with `--resume <workspace_path>`:
-1. Read `state.json` from that workspace, including `mode`. A state file with no `mode` key is `theory-development`. The resumed mode governs the rest of the run; a mode token in the resume invocation is ignored.
+1. Check the start folder and the workspace's location: `references/workspace-layout.md → Create or Open a Workspace`. Then read `state.json` from that workspace, including `mode`. A state file with no `mode` key is `theory-development`. The resumed mode governs the rest of the run; a mode token in the resume invocation is ignored.
 2. Check `current_stage` and `stage_status`
 3. If `stage_status == "awaiting_hil"`: re-present the HiL checkpoint and wait
 4. If `stage_status == "gate_failed"`: re-present the gate failure and ask researcher to decide
@@ -191,7 +193,7 @@ When this skill is first invoked, print this banner BEFORE anything else (verbat
 /econ-theory empirical-companion --task path/to/empirical-brief.txt
 ```
 
-If invoked with no argument and no `--task` file, ask the user for their research idea before proceeding.
+If invoked with no argument and no `--task` file, or with only a mode name, ask the user for their research idea before proceeding. Create nothing until it arrives.
 
 ## Mode Routing
 
@@ -202,12 +204,12 @@ The pipeline runs in one of two modes. **Resolve the mode before Stage 0** and r
 | `theory-development` | **Default.** Open-ended theory development: explore the theoretical space, challenge the initial logic, search for alternative mechanisms and counterexamples, pursue a broad theoretical contribution. | Any invocation with no mode given |
 | `empirical-companion` | Constrained theory-building for an empirical paper: formalize the researcher's stated mechanism with the smallest coherent model and derive hypotheses that map directly onto the empirical design. | `/econ-theory empirical-companion …` or a `mode:` line |
 
-**Resolution order:**
+**Resolution order** (judge the argument as typed; the first match wins):
 
-1. The mode token passed by the `/econ-theory` command.
-2. A `mode:` line as the first non-empty line of the research input, e.g. `mode: empirical-companion`.
-3. `--resume <workspace>`: read `mode` back from that workspace's `state.json` and ignore any mode token in the argument. A state file with no `mode` key is `theory-development`.
-4. Otherwise: `theory-development`.
+1. `--resume <workspace>`: read `mode` back from that workspace's `state.json` and ignore any mode token in the argument. A state file with no `mode` key is `theory-development`.
+2. The first word is a known mode name (an accepted spelling or legacy alias below): use that mode. `full` is also an ordinary English word, so it is a mode name only when followed by quoted text, `--task`, or nothing.
+3. The first word is not a known mode name, is not quoted and does not start with `--`, but quoted text or `--task` comes right after it: a mistyped mode name. Treat it as an **Unrecognized mode value** (below).
+4. Anything else is the research input. Use the mode in its `mode:` line, if that is the first non-empty line, e.g. `mode: empirical-companion`. Otherwise: `theory-development`.
 
 **Accepted spellings:** hyphen and underscore are equivalent (`empirical-companion` = `empirical_companion`). For the default mode: `theory-development`, `theory_development`, `full`.
 
@@ -231,17 +233,9 @@ When the skill is first invoked:
 
 1b. **Resolve the pipeline mode** — apply the resolution order in `## Mode Routing` above. If the mode is `empirical-companion`, read `references/prompts/mode-empirical-companion.md` in full before continuing.
 
-2. **Create the workspace** — all projects are stored under `Exploration/` in the repository root. Follow these steps:
+2. **Create the workspace** — all projects are stored under `Exploration/` in the start folder, never inside `<SKILL_ROOT>`. Follow `references/workspace-layout.md → Create or Open a Workspace`: check the start folder, then run the command given there.
 
-   a. **Determine the next project number**: scan `Exploration/` for existing subdirectories matching `Project_NNN_*` using a Bash listing (`find` or `ls`) — do NOT use the Glob tool, which has returned false negatives on this repo. Take the highest NNN found and add 1. If none exist, start at 001. Zero-pad to 3 digits.
-
-   b. **Derive the model abbreviation**: from the research input, identify the core economic model or mechanism (e.g., `BNE`, `PrincipalAgent`, `MatchingSearch`, `SignalGame`, `RoyModel`). Keep it concise (≤20 chars, no spaces — use CamelCase or hyphens). You will refine this abbreviation after Stage 0 if the intake reveals a more precise model family.
-
-   c. **Create the directory**: `Exploration/Project_NNN_<ModelAbbrev>/` relative to the repo root (e.g., `Exploration/Project_003_RationalInattention/`). If the repo root is not writable, fall back to `~/Desktop/Exploration/Project_NNN_<ModelAbbrev>/`.
-
-   d. All outputs go inside this workspace directory. Record the full path in `state.json`.
-
-3. **Initialize state.json** — copy from `assets/templates/state.json` and fill in `campaign_id`, `workspace`, `hypothesis`, `mode` (the value resolved in step 1b), and `started_at`.
+3. **Initialize state.json** — copy from `assets/templates/state.json` and fill in `campaign_id`, `workspace`, `hypothesis`, `mode` (the value resolved in step 1b), `started_at`, and `skill_version` and `skill_commit` from `assets/version.json`.
 
 4. **Save the hypothesis** — write the raw user input verbatim to `initial_context/hypothesis.md`. Keep any `mode:` line in the verbatim copy; the file is never modified after it is written.
 
@@ -257,7 +251,7 @@ When the skill is first invoked:
 - When in doubt about a stage output's quality, note concerns in the output file rather than silently lowering quality
 - All output files are in Markdown; the manuscript skeleton may contain LaTeX fragments
 - The `references/prompts/` and `assets/templates/` directory paths are relative to the directory containing this SKILL.md file
-- All project workspaces live under `Exploration/` in the repo root, named `Project_NNN_<ModelAbbrev>/`. Never write project files to the repo root directly.
+- All project workspaces live under `Exploration/` in the start folder, named `Project_NNN_<ModelAbbrev>/`. Never write project files to the start folder directly.
 
 ## Attribution
 

@@ -73,14 +73,14 @@ A conjecture is a claim at `NOT VERIFIED` with `role: "CONJECTURE"`. Four rules,
 
 ## Schema
 
-Field semantics follow the entry. `null` and `[]` are meaningful; omitting a required field is not permitted.
+Field semantics follow the entry. `skill_version` and `skill_commit` are copied from `assets/version.json` when the file is created and stay unchanged afterwards. `null` and `[]` are meaningful; omitting a required field is not permitted.
 
 ```json
 {
   "schema_version": "1.0",
   "workspace": "Exploration/Project_NNN_<Abbrev>",
-  "skill_version": "v1.5.0",
-  "skill_commit": "<git short hash, or \"unknown\">",
+  "skill_version": "<from assets/version.json>",
+  "skill_commit": "<from assets/version.json>",
   "claims": [
     {
       "proposition_id": "P_C5",

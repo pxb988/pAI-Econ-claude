@@ -1,7 +1,7 @@
 ## Completion
 
 When Stage 10 completes:
-1. Set `"finished": true` in `state.json`
+1. Leave `"finished": false` in `state.json` until step 5
 
 1b. **⚠️ CLAIM STATUS HARD STOP — mandatory before `manuscript.tex` is written.**
 
@@ -125,16 +125,24 @@ For each, please choose:
 
       Fix TYPO-LEVEL and LOW errors directly and back-propagate the fixes to `manuscript_skeleton.md`, `candidate_propositions.md`, and `proof_sketches.md`. A SUBSTANTIVE error (wrong sign or content under re-derivation, proof that fails to establish its claim) is a gate FAIL: apply the standard gate-failure protocol (`references/gate-rules.md → Quality Gate Logic`) and do NOT compile. Write the verdict to `gates/gate-06-math-review.md`, log it in `logs/stage-log.md`, and record `gate_results.gate_6` in `state.json`. Compile only on PASS or PASS WITH CORRECTIONS.
 
-   d. **Compile** with pdflatex (twice for cross-references):
+   d. **Compile** with pdflatex (twice for cross-references). Run this as written, so that the PDF lands in the workspace's `outputs/`:
+   ```bash
+   (
+     cd "<WORKSPACE>/outputs" || { echo "PDF FAILED (no outputs folder)"; exit 1; }
+     mark="$(mktemp)"
+     pdflatex -interaction=nonstopmode manuscript.tex > /dev/null
+     pdflatex -interaction=nonstopmode manuscript.tex > /dev/null; code=$?
+     errors="$(LC_ALL=C grep -ac '^!' manuscript.log)"
+     new="$(find . -maxdepth 1 -name manuscript.pdf -newer "$mark")"; rm -f "$mark"
+     [ "$code" -eq 0 ] && [ "${errors:-1}" -eq 0 ] && [ -n "$new" ] && echo "PDF OK" && exit 0
+     echo "PDF FAILED (exit code $code, ${errors:-no log, so unknown} error lines, new PDF: ${new:-none})"; exit 1
+   )
    ```
-   pdflatex -interaction=nonstopmode <WORKSPACE>/outputs/manuscript.tex
-   pdflatex -interaction=nonstopmode <WORKSPACE>/outputs/manuscript.tex
-   ```
-   Check the `.log` file for lines beginning with `!` (fatal errors). Warnings about rerunning are expected on the first pass and safe to ignore.
+   It checks the exit code, the lines beginning with `!` (fatal errors) in the `.log` file, and that this run wrote the PDF. Warnings about rerunning are expected on the first pass and safe to ignore.
 
-   e. If compilation succeeds, confirm `outputs/manuscript.pdf` exists and record `"pdf_generation": "success"` in `state.json`.
+   e. `PDF OK` is the only sign of success; an existing `manuscript.pdf` may be left over from an earlier run. Record `"pdf_generation": "success"` in `state.json`.
 
-   f. If pdflatex fails, record `"pdf_generation": "failed"` in `state.json`, print the error lines from the `.log` file, and note what the researcher must fix manually.
+   f. Otherwise, record `"pdf_generation": "failed"` in `state.json`, print the error lines from the `.log` file, and note what the researcher must fix manually. Leave `finished` at `false` and stop here. Go on to step 4 after a later compile prints `PDF OK`, or if the researcher accepts finishing without a PDF.
 
 4. Print completion summary:
 
@@ -194,3 +202,5 @@ For each, please choose:
     - Extend manuscript.tex with empirical motivation or extensions
 ================================================================
 ```
+
+5. Set `"finished": true` in `state.json`. This is the last step of the run.

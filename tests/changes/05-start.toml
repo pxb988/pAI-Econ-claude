@@ -1,0 +1,336 @@
+# 任务 05 的有意改动：启动时的模式判断、研究工作区的位置、版本信息、状态字段、PDF 编译和 finished 的时机。
+# 格式见 AGENTS.md 的“有意改动清单”。
+
+[[new_file]]
+file = "assets/version.json"
+reason = "skill 自带的唯一一份版本信息：本 fork 的版本号，和所依据的原作者提交"
+
+[[change]]
+file = "SKILL.md"
+reason = "给出启动文件夹的实际位置；Claude Code 只在入口里替换这个变量，它和 hook 用的是同一个值"
+before = '''
+Workspace paths such as `outputs/…` are not.
+'''
+after = '''
+Workspace paths such as `outputs/…` are not.
+
+Start folder, where Claude Code was started: `${CLAUDE_PROJECT_DIR}`
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "续做时也先查启动文件夹和工作区的位置"
+before = '''
+1. Read `state.json` from that workspace, including `mode`.'''
+after = '''
+1. Check the start folder and the workspace's location: `references/workspace-layout.md → Create or Open a Workspace`. Then read `state.json` from that workspace, including `mode`.'''
+
+[[change]]
+file = "SKILL.md"
+reason = "只有模式名、没有研究内容时，先问内容"
+before = '''
+If invoked with no argument and no `--task` file, ask the user for their research idea before proceeding.'''
+after = '''
+If invoked with no argument and no `--task` file, or with only a mode name, ask the user for their research idea before proceeding. Create nothing until it arrives.'''
+
+[[change]]
+file = "SKILL.md"
+reason = "模式判断改为规格的四条顺序：续做优先；full 是普通英文词；像是打错的模式名要问；其余当作研究想法"
+before = '''
+**Resolution order:**
+
+1. The mode token passed by the `/econ-theory` command.
+2. A `mode:` line as the first non-empty line of the research input, e.g. `mode: empirical-companion`.
+3. `--resume <workspace>`: read `mode` back from that workspace's `state.json` and ignore any mode token in the argument. A state file with no `mode` key is `theory-development`.
+4. Otherwise: `theory-development`.
+'''
+after = '''
+**Resolution order** (judge the argument as typed; the first match wins):
+
+1. `--resume <workspace>`: read `mode` back from that workspace's `state.json` and ignore any mode token in the argument. A state file with no `mode` key is `theory-development`.
+2. The first word is a known mode name (an accepted spelling or legacy alias below): use that mode. `full` is also an ordinary English word, so it is a mode name only when followed by quoted text, `--task`, or nothing.
+3. The first word is not a known mode name, is not quoted and does not start with `--`, but quoted text or `--task` comes right after it: a mistyped mode name. Treat it as an **Unrecognized mode value** (below).
+4. Anything else is the research input. Use the mode in its `mode:` line, if that is the first non-empty line, e.g. `mode: empirical-companion`. Otherwise: `theory-development`.
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "工作区建在启动文件夹，不在仓库根目录。原来的四个小步骤（编号、缩写、建目录、记录路径）移到 references/workspace-layout.md 的 Create it 一节，编号和建目录改成可以直接运行的命令"
+before = '''
+2. **Create the workspace** — all projects are stored under `Exploration/` in the repository root. Follow these steps:
+
+   a. **Determine the next project number**: scan `Exploration/` for existing subdirectories matching `Project_NNN_*` using a Bash listing (`find` or `ls`) — do NOT use the Glob tool, which has returned false negatives on this repo. Take the highest NNN found and add 1. If none exist, start at 001. Zero-pad to 3 digits.
+
+   b. **Derive the model abbreviation**: from the research input, identify the core economic model or mechanism (e.g., `BNE`, `PrincipalAgent`, `MatchingSearch`, `SignalGame`, `RoyModel`). Keep it concise (≤20 chars, no spaces — use CamelCase or hyphens). You will refine this abbreviation after Stage 0 if the intake reveals a more precise model family.
+
+   c. **Create the directory**: `Exploration/Project_NNN_<ModelAbbrev>/` relative to the repo root (e.g., `Exploration/Project_003_RationalInattention/`). If the repo root is not writable, fall back to `~/Desktop/Exploration/Project_NNN_<ModelAbbrev>/`.
+
+   d. All outputs go inside this workspace directory. Record the full path in `state.json`.
+
+'''
+after = '''
+2. **Create the workspace** — all projects are stored under `Exploration/` in the start folder, never inside `<SKILL_ROOT>`. Follow `references/workspace-layout.md → Create or Open a Workspace`: check the start folder, then run the command given there.
+
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "初始化时写入 skill 自带的版本信息"
+before = '''
+`mode` (the value resolved in step 1b), and `started_at`.'''
+after = '''
+`mode` (the value resolved in step 1b), `started_at`, and `skill_version` and `skill_commit` from `assets/version.json`.'''
+
+[[change]]
+file = "SKILL.md"
+reason = "工作区建在启动文件夹，不在仓库根目录"
+before = '''
+in the repo root, named `Project_NNN_<ModelAbbrev>/`. Never write project files to the repo root directly.'''
+after = '''
+in the start folder, named `Project_NNN_<ModelAbbrev>/`. Never write project files to the start folder directly.'''
+
+[[change]]
+file = "references/workspace-layout.md"
+reason = "新增建立和打开工作区的步骤：启动位置核对、位置落进 skill 目录时拒绝、不可写时改用桌面、默认不进论文仓库的提交。Derive the model abbreviation 一段是从入口移来的原文"
+before = '''
+## Workspace Layout
+'''
+after = '''
+## Create or Open a Workspace
+
+The **start folder** is the folder Claude Code was started in. `SKILL.md → Skill Root` gives its path; `pwd` and the git root can differ from it. Replace `<START_FOLDER>`, `<SKILL_ROOT>` and the other placeholders, then run each command as written.
+
+### Check the start folder
+
+New run or resume, do this first:
+
+```bash
+d="<START_FOLDER>"; d="${d%/}"
+while [ -n "$d" ] && [ ! -d "$d/.claude/skills/econ-theory/scripts/hooks" ]; do d="${d%/*}"; done
+[ -n "$d" ] && echo "PROTECTED BY: $d" || echo "NOT PROTECTED"
+```
+
+`NOT PROTECTED` means Claude Code was started above the paper folder, or outside it. The protection hooks cannot find their scripts from there, so the original idea, the recorded evidence and Lean are unguarded. Create nothing yet. Tell the researcher this, name the paper folder (the one that holds `.claude/skills/econ-theory`), and ask them to start Claude Code there and type the `/econ-theory` command again. Then wait for their answer. Go on from here only if they say to, knowing the protection is off.
+
+### Create it
+
+All projects are stored under `Exploration/` in the start folder, one folder each: `Exploration/Project_NNN_<ModelAbbrev>/` (e.g., `Exploration/Project_003_RationalInattention/`).
+
+**Derive the model abbreviation**: from the research input, identify the core economic model or mechanism (e.g., `BNE`, `PrincipalAgent`, `MatchingSearch`, `SignalGame`, `RoyModel`). Keep it concise (≤20 chars, no spaces — use CamelCase or hyphens). You will refine this abbreviation after Stage 0 if the intake reveals a more precise model family.
+
+Then run this. It takes the highest existing number plus one, falls back to `~/Desktop/Exploration/` and numbers again there if the start folder is not writable, and keeps the research out of the paper's git commits. An existing `.gitignore` stays as it is.
+
+```bash
+START="<START_FOLDER>"; SKILL="<SKILL_ROOT>"; NAME="<ModelAbbrev>"
+in_skill() (
+  p="$1"; while [ ! -d "$p" ]; do p="$(dirname "$p")"; done; p="$(cd "$p" && pwd -P)"
+  until [ "$p" -ef "$SKILL" ]; do [ "$p" = / ] && exit 1; p="$(dirname "$p")"; done
+)
+(
+  for base in "$START" "$HOME/Desktop"; do
+    E="${base%/}/Exploration"
+    in_skill "$E" && { echo "REFUSED: $E is inside the skill folder $SKILL"; exit 1; }
+    mkdir -p "$E" 2>/dev/null && [ -w "$E" ] || continue
+    [ -e "$E/.gitignore" ] || echo '*' > "$E/.gitignore"
+    N="$(command ls "$E" | sed -n 's/^Project_\([0-9][0-9]*\)_.*/\1/p' | sort -n | awk '{n = $1} END {printf "%03d", n + 1}')"
+    W="$E/Project_${N}_$NAME"
+    mkdir "$W" && mkdir "$W/initial_context" "$W/outputs" "$W/gates" "$W/logs" && echo "WORKSPACE: $W" && exit 0
+  done
+  echo "FAILED: could not create a workspace in $START or on the Desktop"; exit 1
+)
+```
+
+- `WORKSPACE: <path>`: all outputs go inside this directory. Record the full path in `state.json`.
+- `REFUSED`: updating the skill empties that folder, so anything written there would be lost. Say so, ask the researcher to start from the paper folder, and stop. Do not pick another place yourself.
+- `FAILED`: show the error and ask where to put it.
+
+To publish one project on purpose, the researcher can run `git add -f` on its folder.
+
+### Resume one
+
+```bash
+W="<WORKSPACE>"; SKILL="<SKILL_ROOT>"
+(
+  p="$(cd "$W" 2>/dev/null && pwd -P)" || { echo "NOT FOUND: $W"; exit 1; }
+  R="$p"
+  until [ "$p" = / ]; do
+    [ "$p" -ef "$SKILL" ] && { echo "REFUSED: $W is inside the skill folder $SKILL"; exit 1; }
+    p="$(dirname "$p")"
+  done
+  echo "WORKSPACE: $R"
+)
+```
+
+- `WORKSPACE: <path>`: use this path for the rest of the run, then follow `SKILL.md → Resume Protocol`.
+- `REFUSED`: updating the skill empties that folder. Write nothing there. Ask the researcher to move the workspace to the paper's `Exploration/` and resume it from there.
+- `NOT FOUND`: list the `Project_*` folders under the start folder's `Exploration/` and ask which one is meant.
+
+## Workspace Layout
+'''
+
+[[change]]
+file = "references/completion.md"
+reason = "finished 改到收尾的最后一步才写为真，避免中断后显示已完成"
+before = '''
+1. Set `"finished": true` in `state.json`
+'''
+after = '''
+1. Leave `"finished": false` in `state.json` until step 5
+'''
+
+[[change]]
+file = "references/completion.md"
+reason = "编译在工作区的 outputs/ 里进行，路径可含空格；以退出码、日志和 PDF 是否由本次写出来判断成功；失败时不写 finished"
+before = '''
+   d. **Compile** with pdflatex (twice for cross-references):
+   ```
+   pdflatex -interaction=nonstopmode <WORKSPACE>/outputs/manuscript.tex
+   pdflatex -interaction=nonstopmode <WORKSPACE>/outputs/manuscript.tex
+   ```
+   Check the `.log` file for lines beginning with `!` (fatal errors). Warnings about rerunning are expected on the first pass and safe to ignore.
+
+   e. If compilation succeeds, confirm `outputs/manuscript.pdf` exists and record `"pdf_generation": "success"` in `state.json`.
+
+   f. If pdflatex fails, record `"pdf_generation": "failed"` in `state.json`, print the error lines from the `.log` file, and note what the researcher must fix manually.
+
+'''
+after = '''
+   d. **Compile** with pdflatex (twice for cross-references). Run this as written, so that the PDF lands in the workspace's `outputs/`:
+   ```bash
+   (
+     cd "<WORKSPACE>/outputs" || { echo "PDF FAILED (no outputs folder)"; exit 1; }
+     mark="$(mktemp)"
+     pdflatex -interaction=nonstopmode manuscript.tex > /dev/null
+     pdflatex -interaction=nonstopmode manuscript.tex > /dev/null; code=$?
+     errors="$(LC_ALL=C grep -ac '^!' manuscript.log)"
+     new="$(find . -maxdepth 1 -name manuscript.pdf -newer "$mark")"; rm -f "$mark"
+     [ "$code" -eq 0 ] && [ "${errors:-1}" -eq 0 ] && [ -n "$new" ] && echo "PDF OK" && exit 0
+     echo "PDF FAILED (exit code $code, ${errors:-no log, so unknown} error lines, new PDF: ${new:-none})"; exit 1
+   )
+   ```
+   It checks the exit code, the lines beginning with `!` (fatal errors) in the `.log` file, and that this run wrote the PDF. Warnings about rerunning are expected on the first pass and safe to ignore.
+
+   e. `PDF OK` is the only sign of success; an existing `manuscript.pdf` may be left over from an earlier run. Record `"pdf_generation": "success"` in `state.json`.
+
+   f. Otherwise, record `"pdf_generation": "failed"` in `state.json`, print the error lines from the `.log` file, and note what the researcher must fix manually. Leave `finished` at `false` and stop here. Go on to step 4 after a later compile prints `PDF OK`, or if the researcher accepts finishing without a PDF.
+
+'''
+
+[[change]]
+file = "references/completion.md"
+reason = "finished 改到收尾的最后一步"
+before = '''
+    - Extend manuscript.tex with empirical motivation or extensions
+================================================================
+```
+'''
+after = '''
+    - Extend manuscript.tex with empirical motivation or extensions
+================================================================
+```
+
+5. Set `"finished": true` in `state.json`. This is the last step of the run.
+'''
+
+[[change]]
+file = "references/state-fields.md"
+reason = "去掉过期的版本号，改说实际的判断依据"
+before = '''
+so `--resume` on a workspace created before v1.5.0 continues to work.'''
+after = '''
+so `--resume` on a workspace created before that file existed continues to work.'''
+
+[[change]]
+file = "references/state-fields.md"
+reason = "版本来自 skill 自带的版本信息，不读当前文件夹的 git；续做时不改写"
+before = '''
+- `skill_version`, `skill_commit` — the skill release and the git short hash at initialization, so a workspace can be attributed to the prompt revision that produced it. Obtain the hash with `git rev-parse --short HEAD` in the repo root; write `"unknown"` if unavailable.'''
+after = '''
+- `skill_version`, `skill_commit` — this skill's own release and the commit of the original pAI-Econ-claude it is based on, so a workspace can be attributed to the prompt revision that produced it. Copy both from `assets/version.json` when the file is created, here and in `verification_record.json`; the git history of the current folder is the paper's and says nothing about the skill. When resuming, keep the values already recorded.'''
+
+[[change]]
+file = "references/state-fields.md"
+reason = "闸门结论按实际判定记录，不限于通过与失败"
+before = '''
+write `{"result": "PASS"|"FAIL", "severity": "...", "reason": "..."}` per gate'''
+after = '''
+write `{"result": "<verdict>", "severity": "...", "reason": "..."}` per gate. The verdict is the one the gate gave, in its own words: `PASS`, `CONDITIONAL PASS`, `PASS WITH CORRECTIONS`, `FAIL` and so on'''
+
+[[change]]
+file = "references/state-fields.md"
+reason = "补上模板漏掉的 Lean 决定"
+before = '''
+(including `hil_n1`,'''
+after = '''
+(including `hil_7a`, the Lean decision, and `hil_n1`,'''
+
+[[change]]
+file = "references/state-fields.md"
+reason = "去掉过期的版本号，改说实际的判断依据"
+before = '''
+a resumed pre-v1.5.0 workspace that passed HiL-6 runs'''
+after = '''
+a resumed workspace without it that passed HiL-6 runs'''
+
+[[change]]
+file = "references/state-fields.md"
+reason = "补上模板漏掉的 PDF 生成结果；finished 改到收尾的最后一步"
+before = '''
+- `finished` — set `true` when Stage 10 completes'''
+after = '''
+- `pdf_generation` — result of the last compile in `references/completion.md` step 3d: `"success"` | `"failed"` | `null` (not compiled yet)
+- `finished` — set `true` in the last step of `references/completion.md`, never earlier'''
+
+[[change]]
+file = "assets/templates/state.json"
+reason = "版本号改为启动时从 assets/version.json 写入"
+before = '''
+"skill_version": "v1.5.0"'''
+after = '''
+"skill_version": ""'''
+
+[[change]]
+file = "assets/templates/state.json"
+reason = "补上原说明要求写入、模板漏掉的 Lean 决定"
+before = '''
+    "hil_5": null,
+'''
+after = '''
+    "hil_5": null,
+    "hil_7a": null,
+'''
+
+[[change]]
+file = "assets/templates/state.json"
+reason = "补上原说明要求写入、模板漏掉的 PDF 生成结果"
+before = '''
+  "finished": false,'''
+after = '''
+  "pdf_generation": null,
+  "finished": false,'''
+
+[[change]]
+file = "references/prompts/verification-record.md"
+reason = "版本来自 skill 自带的版本信息"
+before = '''
+"skill_version": "v1.5.0",
+  "skill_commit": "<git short hash, or \"unknown\">",'''
+after = '''
+"skill_version": "<from assets/version.json>",
+  "skill_commit": "<from assets/version.json>",'''
+
+[[change]]
+file = "references/prompts/verification-record.md"
+reason = "写明两个版本字段从哪里来"
+before = '''
+Field semantics follow the entry. '''
+after = '''
+Field semantics follow the entry. `skill_version` and `skill_commit` are copied from `assets/version.json` when the file is created and stay unchanged afterwards. '''
+
+[[change]]
+file = "references/prompts/06-proposition-generator.md"
+reason = "建立验证记录时写入 skill 自带的版本信息"
+before = '''
+Copy `assets/templates/verification_record.json` into the workspace and create one entry'''
+after = '''
+Copy `assets/templates/verification_record.json` into the workspace, fill in `workspace`, and `skill_version` and `skill_commit` from `assets/version.json`, and create one entry'''
