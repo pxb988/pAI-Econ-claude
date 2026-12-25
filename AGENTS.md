@@ -25,7 +25,7 @@
 
 | 原位置 | 新位置（在 `skills/econ-theory/` 下） |
 |---|---|
-| `SKILL.md` 的每一章 | 拆到 `SKILL.md` 和 `references/*.md`，逐段去向见 `tests/baseline.toml` 的 `[split."SKILL.md"]` |
+| `SKILL.md` 的每一章 | 拆到 `SKILL.md` 和 `references/*.md`，逐段去向见 `tests/baseline.toml` 的 `[split."SKILL.md"]`；例外是建工作区的四个小步骤，移到 `references/workspace-layout.md`，登记在 `tests/changes/05-start.toml` |
 | `CLAUDE.md` 的每一章 | `references/standing-rules.md`，见 `tests/baseline.toml` 的 `[split."CLAUDE.md"]` |
 | `prompts/`、`model_library/` | `references/` 下的同名目录 |
 | `templates/` | `assets/templates/` |
@@ -89,6 +89,13 @@ reason = "为什么重写，靠什么测试保证行为"
 ```
 
 比对的基线是 `tests/baseline.toml` 里记录的原作者提交。
+
+## 版本信息
+
+`skills/econ-theory/assets/version.json` 是唯一一份版本信息，新建研究工作区时会抄进状态文件。
+
+- `skill_version`：本 fork 的版本号。Skill 本体有改动时，推送前加一。
+- `skill_commit`：所依据的原作者提交。合并他的新版本时，与 `tests/baseline.toml` 的 `commit` 一起改；两处不一致，自动检查会失败。
 
 ## 自动检查
 
