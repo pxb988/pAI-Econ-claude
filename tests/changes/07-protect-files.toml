@@ -1,0 +1,14 @@
+# 任务 07 的有意改动：原始想法和证据的保护，改为看真实位置、认识终端写法、放行追加。
+# 格式见 AGENTS.md 的“有意改动清单”。
+
+[[rewritten]]
+file = "scripts/hooks/protect-files.sh"
+reason = "原来的第一、二条规则会拦下流程自己需要的追加，又能被 ./、大小写、软链接和终端写法绕过，改由 protect_files.py 判断；第三条规则（锁定后的 Lean 命题文件）的原文没有动。行为由 tests/test_protect_files.py 保证"
+
+[[new_file]]
+file = "scripts/hooks/protect_files.py"
+reason = "第一、二条规则的判断和提示文字"
+
+[[new_file]]
+file = "scripts/hooks/shell_commands.py"
+reason = "从终端命令里找出执行的程序和写入的文件，供两个保护脚本共用（guard-lean.sh 之后也会用它）"

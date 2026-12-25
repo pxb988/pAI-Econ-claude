@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# PreToolUse hook on Edit|Write for pAI-Econ-claude.
+# PreToolUse hook on Edit|Write and Bash for pAI-Econ-claude.
 #
-# Enforces two rules the skill states but previously had no way to enforce:
+# Catches common mistakes against rules the skill states. It is not absolute
+# protection: file names piped into `xargs`, and writes made inside another program
+# (`python3`, `git checkout`, `find -delete`), are not seen.
 #   1. `initial_context/hypothesis.md` is never modified after it is written
 #      (SKILL.md, Implementation Notes).
-#   2. Stage 7b simulation code never overwrites a human-authored file or an
-#      earlier pipeline artifact (references/prompts/07b-numerical-simulation.md, §4 req. 11).
+#   2. Recorded verification evidence is never overwritten
+#      (references/prompts/07b-numerical-simulation.md, §4 req. 11). Appending is fine.
+#   3. A locked Lean statement file is not edited (Edit|Write only).
 #
 # Protocol: reads the tool call as JSON on stdin. Exit 0 allows the call.
 # Exit 2 blocks it and returns stderr to the model as feedback.
@@ -17,6 +20,16 @@ set -uo pipefail
 
 payload="$(cat 2>/dev/null || true)"
 [ -z "$payload" ] && exit 0
+
+# ---- Rules 1 and 2: decided by protect_files.py -------------------------------
+# The verdict is its output, never its exit code: `python3` exits 2 by itself when
+# the script is missing, and that would block every call. No python3, no script, a
+# crash or a timeout all leave the output empty, so the call goes through.
+# -B keeps Python from writing a cache into the installed skill.
+verdict="$(printf '%s' "$payload" | python3 -EsSB "$HOME/.claude/skills/econ-theory/scripts/hooks/protect_files.py" || true)"
+case "$verdict" in
+  "BLOCKED by "*) printf '%s\n' "$verdict" >&2; exit 2 ;;
+esac
 
 # Extract the target path. Prefer jq; fall back to a narrow grep.
 if command -v jq >/dev/null 2>&1; then
@@ -35,28 +48,6 @@ block() {
   printf 'BLOCKED by scripts/hooks/protect-files.sh\n\n%s\n\n%s\n' "$1" "$2" >&2
   exit 2
 }
-
-# ---- Rule 1: the raw hypothesis is immutable ----------------------------------
-case "$norm" in
-  */initial_context/hypothesis.md)
-    if [ -f "$target" ]; then
-      block "initial_context/hypothesis.md already exists and is never modified after it is written." \
-            "If the research input needs to change, record the change in logs/stage-log.md and in the relevant stage output. The verbatim user input stays as it is."
-    fi
-    ;;
-esac
-
-# ---- Rule 2: verification evidence is append-and-amend, never rewritten -------
-# A derivation or counterexample artifact that already exists is evidence of what
-# was checked. Replacing one silently rewrites the audit trail.
-case "$norm" in
-  */verification/derivations/*|*/verification/counterexamples/*|*/verification/numerical/*)
-    if [ -f "$target" ]; then
-      block "This verification artifact already exists: $norm" \
-            "Verification evidence is append-and-amend. Add a dated section to the existing file, or write a new file with a distinct name. Do not replace a recorded derivation."
-    fi
-    ;;
-esac
 
 # ---- Rule 3: a locked Lean statement file is not edited during proof search --
 # Stage 7a locks ModelDefinitions.lean and ApprovedStatements.lean when the
