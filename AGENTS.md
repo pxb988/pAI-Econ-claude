@@ -107,6 +107,7 @@ python3 -m unittest discover -s tests
 - 检查对象是装好的 skill：先把工作目录里未被 git 忽略的文件（含未提交的改动，不含 `.scratch/`）复制成一份干净来源，再用真实的 `npx skills add --project` 装进临时用户目录下的一个论文文件夹。
 - 新主题新建 `tests/test_<主题>.py`，用 `installed_skill.get()` 取装好的目录，用 `skill_entry.run_hooks()` 按 Claude Code 的方式触发 hook。
 - 安装前会确认所有安装目标都在临时目录内，安装后会确认真实用户目录里的 skill 和锁文件没有变化。
+- 自动检查只核对续做说明的文字，不核对 Claude 实际怎么做。改了续做说明后，用维护者本地的测试台 `.scratch/econ-theory-skill/resume-live/`（不提交）在各停点复测：`python3 -B live.py <结果目录> <模型> <情况,…> [次数]`，情况的名字见 `workspaces.py`。它会启动真实的 Claude 会话，产生费用。
 
 ## 合并原作者的更新
 
