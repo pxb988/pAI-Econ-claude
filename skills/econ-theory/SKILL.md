@@ -24,20 +24,20 @@ The pipeline runs in one of two modes. **`theory-development`** is the default a
 
 Installed at: `${CLAUDE_SKILL_DIR}`
 
-Every `references/…`, `assets/…` and `scripts/…` path, here and in the files this skill points to, is relative to it. In a command, replace `<SKILL_ROOT>` with it. Workspace paths such as `outputs/…` are not.
+Every `references/…`, `assets/…` and `scripts/…` path in this skill's files is relative to it. In a command, replace `<SKILL_ROOT>` with it. Workspace paths such as `outputs/…` are not.
 
 Start folder, where Claude Code was started: `${CLAUDE_PROJECT_DIR}`
 
 ## Where to Continue
 
-New run: `## Welcome Message`, then `## Getting Started`. Otherwise, before every step:
+New run: `## Welcome Message`, then `## Getting Started`. `--resume`: `## Resume Protocol` first. Before every step:
 
 1. Read `state.json` and `logs/stage-log.md`.
-2. Go down the `## Pipeline Overview` table, skipping rows that the mode or a recorded decision rules out, to the first stage, gate or checkpoint without a valid record in `completed_stages`, `gate_results` or `human_decisions`. (`current_stage` cannot show 2a, 3b, 7a or 7b.) A FAIL with no decision is still open. A decision to re-run a stage voids older records from that stage on. If chosen, 7a runs before HiL-N1. Claims revised at HiL-6 go to Gate 4R.
-3. If records and workspace files disagree, list conflicts and possible resume points, then wait for the researcher. Never re-run or overwrite on your own.
-4. Read first. Stage: the common steps and its section in `references/stage-execution.md`, then its prompt. Gate: `references/gate-rules.md`, then its prompt. Checkpoint: its section in `references/checkpoints.md`. After Stage 10: `references/completion.md`.
+2. Go down the `## Pipeline Overview` table, skipping rows that the mode or a recorded decision rules out, to the first stage, gate or checkpoint without a valid record in `completed_stages`, `gate_results` or `human_decisions`. (`current_stage` cannot show stages like 2a.) A FAIL with no decision is still open. A decision to re-run a stage voids older records and files from that stage on, gates and checkpoints included. Steps an older workspace lacks keys for but went past are not owed: `references/state-fields.md → Older Workspaces`. After MAIN or SELECT, 7a runs before HiL-N1 unless it already ended. Claims revised at HiL-6 go to Gate 4R.
+3. If records and files disagree, list conflicts and possible resume points, then wait for the researcher. Never re-run or overwrite unasked.
+4. Read first. Stage: common steps and its section in `references/stage-execution.md`, then its prompt. Gate: `references/gate-rules.md` (also FT triggers), then its prompt. Checkpoint: its section in `references/checkpoints.md`. After Stage 10: `references/completion.md`.
 
-If a conversation is reopened without `/econ-theory --resume <workspace>`, ask the researcher to type it; protection hooks are off until then.
+Once a workspace is open, end every message that waits for the researcher with, path filled in: "If you reopen this conversation, first type `/econ-theory --resume <workspace>`; protection is off until then." To a bare “继续” or "continue", reply with that line first, then the open options.
 
 ## Pipeline Overview
 
@@ -64,8 +64,6 @@ If a conversation is reopened without `/econ-theory --resume <workspace>`, ask t
 
 ## Gate Limits
 
-Other gate rules and FT triggers: `references/gate-rules.md`.
-
 **If a gate fails a second time on the same stage,** present the failure but allow the researcher to proceed with caveat regardless. This does not apply to a non-downgradable finding; see the table in `### Non-downgradable findings` below.
 
 ### Non-downgradable findings
@@ -91,7 +89,7 @@ The researcher keeps final authority over which resolution is taken. What the cl
 
 ## Standing Rules: Citations and Claim Status
 
-These bind every output and reply. Full text, required before writing citations, propositions or the manuscript: `references/standing-rules.md`.
+These bind every output and reply. Read `references/standing-rules.md` before writing citations, propositions or the manuscript.
 
 - **Citations:** cite only if a web search in this session confirms title, authors, year, journal, volume, issue and pages. Otherwise mark it UNVERIFIED, leave it out and tell the researcher.
 - **Claims:** the status in `verification_record.json` decides where a claim may appear. `VERIFIED`, or `CONDITIONALLY VALID` with conditions stated: theorem-like environments. `NOT VERIFIED`: labelled conjecture in a remark or prose; no proved claim may depend on it. `NUMERICALLY SUPPORTED`: companion label, with grid and usability ratio. `INVALID`: nowhere. Only a gate raises a status above `NOT VERIFIED`; rewording a claim resets it.
@@ -116,11 +114,11 @@ These bind every output and reply. Full text, required before writing citations,
 ## Resume Protocol
 
 If invoked with `--resume <workspace_path>`:
-1. Check the start folder and the workspace's location: `references/workspace-layout.md → Create or Open a Workspace`. Then read `state.json` from that workspace, including `mode`. A state file with no `mode` key is `theory-development`. The resumed mode governs the rest of the run; a mode token in the resume invocation is ignored.
-2. Check `current_stage` and `stage_status`
+1. Run both resume checks in `references/workspace-layout.md → Create or Open a Workspace`. Then read `state.json` from that workspace, including `mode`. A state file with no `mode` key is `theory-development`. The resumed mode governs the rest of the run; a mode token in the resume invocation is ignored.
+2. Check `current_stage` and `stage_status`. Tell the researcher the workspace, mode, last recorded step and next step
 3. If `stage_status == "awaiting_hil"`: re-present the HiL checkpoint and wait
 4. If `stage_status == "gate_failed"`: re-present the gate failure and ask researcher to decide
-5. If `stage_status == "in_progress"`: re-run the current stage from the start (prior output may be incomplete), unless its output exists: see step 3 of `## Where to Continue`
+5. If `stage_status == "in_progress"`: re-run the current stage from the start (prior output may be incomplete), unless its output exists: step 3 of `## Where to Continue`
 6. Continue from the step found in `## Where to Continue`
 
 ## Error Handling
@@ -140,7 +138,7 @@ gate-01-novelty-risk gate-02-model-coherence gate-02b-canonical-fit gate-02c-the
 ec-00-empirical-scope-lock ec-empirical-theory-map entailment-ledger mode-empirical-companion proof-code-independence verification-record
 ```
 
-`references/model_library/`: Stage 3b reads every file. State fields: `references/state-fields.md`. Workspace files: `references/workspace-layout.md`.
+`references/model_library/`: Stage 3b reads every file. State fields: `references/state-fields.md`.
 
 ## Welcome Message
 
@@ -207,8 +205,8 @@ The pipeline runs in one of two modes. **Resolve the mode before Stage 0** and r
 **Resolution order** (judge the argument as typed; the first match wins):
 
 1. `--resume <workspace>`: read `mode` back from that workspace's `state.json` and ignore any mode token in the argument. A state file with no `mode` key is `theory-development`.
-2. The first word is a known mode name (an accepted spelling or legacy alias below): use that mode. `full` is also an ordinary English word, so it is a mode name only when followed by quoted text, `--task`, or nothing.
-3. The first word is not a known mode name, is not quoted and does not start with `--`, but quoted text or `--task` comes right after it; or, with or without quotes, the opening words resemble `empirical-companion` or `theory-development` (misspelled, or a space for the hyphen): a mistyped mode name. Treat it as an **Unrecognized mode value** (below).
+2. The first word is a known mode name (an accepted spelling or legacy alias below): use that mode. `full` is also an ordinary word: a mode name only when followed by quoted text, `--task`, or nothing.
+3. The first word is not a known mode name, is not quoted and does not start with `--`, but quoted text or `--task` comes right after it; or, with or without quotes, the opening words resemble `empirical-companion` or `theory-development` (misspelled, or a space for the hyphen): an **Unrecognized mode value**.
 4. Anything else is the research input. Use the mode in its `mode:` line, if that is the first non-empty line, e.g. `mode: empirical-companion`. Otherwise: `theory-development`.
 
 **Accepted spellings:** hyphen and underscore are equivalent (`empirical-companion` = `empirical_companion`). For the default mode: `theory-development`, `theory_development`, `full`.
@@ -233,7 +231,7 @@ When the skill is first invoked:
 
 1b. **Resolve the pipeline mode** — apply the resolution order in `## Mode Routing` above. If the mode is `empirical-companion`, read `references/prompts/mode-empirical-companion.md` in full before continuing.
 
-2. **Create the workspace** — all projects are stored under `Exploration/` in the start folder, never inside `<SKILL_ROOT>`. Follow `references/workspace-layout.md → Create or Open a Workspace`: check the start folder, then run the command given there.
+2. **Create the workspace** — run the check and the command in `references/workspace-layout.md → Create or Open a Workspace`.
 
 3. **Initialize state.json** — copy from `assets/templates/state.json` and fill in `campaign_id`, `workspace`, `hypothesis`, `mode` (the value resolved in step 1b), `started_at`, and `skill_version` and `skill_commit` from `assets/version.json`.
 

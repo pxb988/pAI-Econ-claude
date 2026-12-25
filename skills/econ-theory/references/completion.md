@@ -1,5 +1,7 @@
 ## Completion
 
+**Resuming here.** Do step 1b first. It stops here as usual, except for a claim whose decision is already in `logs/stage-log.md`: do not ask about that one again. Then start at the first step whose record is missing: step 2, `outputs/references_verified.md`; step 3b, `outputs/manuscript.tex`; step 3c, `gate_results.gate_6`. If a stage was re-run after a loop-back, records and files from before it do not count. After a Gate 6 `FAIL` that was sent back to an earlier stage, that covers `outputs/references_verified.md`, `outputs/manuscript.tex` and the Gate 6 result: once Stage 10 is done again, start at step 2 and write the manuscript anew in step 3b. Do not review or patch the old one. If Gate 6 passed and `pdf_generation` is `null`, `"failed"` or missing, go to step 3d; if it is `"success"`, go to step 4. Compile `outputs/manuscript.tex` as Gate 6 reviewed it: do not rewrite, reformat or extend it, and do not repeat the steps before. If you find an error in its mathematics, stop and tell the researcher. If you only think it could be longer or better, finish steps 3d to 5 first, then say so. After `"failed"`, compile once before anything else, since the researcher may have fixed it; if it fails again, follow step 3f.
+
 When Stage 10 completes:
 1. Leave `"finished": false` in `state.json` until step 5
 

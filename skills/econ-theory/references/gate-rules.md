@@ -17,7 +17,7 @@ To proceed with a caveat (accepting the risk), type: PROCEED WITH CAVEAT
 To loop back and revise, type: LOOP BACK TO STAGE [X]
 ```
 
-Wait for the researcher's explicit decision. If they proceed with caveat, append a `⚠️ CAVEAT:` block to the relevant output file and continue. If they loop back, re-run the indicated stage before continuing.
+Then add the line about reopening the conversation from the start of `references/checkpoints.md`. Wait for the researcher's explicit decision. If they proceed with caveat, append a `⚠️ CAVEAT:` block to the relevant output file and continue. If they loop back, re-run the indicated stage before continuing.
 
 This is the standard gate-failure protocol. Before offering `PROCEED WITH CAVEAT`, check the finding against `SKILL.md → Non-downgradable findings`. The rule for a second failure is in `SKILL.md → Gate Limits`, and two more stops are in `SKILL.md → Two additional HARD STOPs`.
 

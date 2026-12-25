@@ -96,7 +96,7 @@ class FrontKeepsWhatTheWholePipelineNeeds(unittest.TestCase):
     def test_index_or_continue_section_names_every_moved_chapter(self):
         pointers = front()
         for path in (installed_skill.get() / "references").glob("*.md"):
-            self.assertIn(f"`references/{path.name}`", pointers)
+            self.assertRegex(pointers, rf"`references/{re.escape(path.name)}(`| → )")
 
 
 class WhereToContinue(unittest.TestCase):
@@ -112,7 +112,7 @@ class WhereToContinue(unittest.TestCase):
         for case, words in {
             "默认模式没有 0-EC，跳过 Lean 后没有 7a，都不算还没做": "skipping rows that the mode or a recorded decision rules out",
             "失败后研究者还没决定，不算做完": "A FAIL with no decision is still open",
-            "退回重做后，那一阶段及以后的旧记录作废": "voids older records from that stage on",
+            "退回重做后，那一阶段及以后的旧记录作废": "voids older records and files from that stage on",
             "总表里 HiL-N1 写在 7a 前面，选了 7a 要先做": "7a runs before HiL-N1",
             "反例处理时改过的命题先重新过闸门": "Claims revised at HiL-6 go to Gate 4R",
         }.items():
@@ -133,7 +133,6 @@ class WhereToContinue(unittest.TestCase):
 
     def test_a_reopened_conversation_needs_the_command_again(self):
         self.assertIn("`/econ-theory --resume <workspace>`", self.text)
-        self.assertIn("hooks", self.text)
 
 
 class SecondFailureRuleKeepsItsException(unittest.TestCase):

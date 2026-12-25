@@ -2,6 +2,8 @@
 
 At HiL stages, **stop and present** the output to the researcher. Use the exact format below for each checkpoint. Do not continue until the researcher responds.
 
+After the block, add the line about reopening from `SKILL.md → Where to Continue`, in the language of the conversation. You cannot see that a conversation was reopened, so a message that names no option and only wants to go on (“继续”, “接着做”, "continue") is a sign of it. It is never a decision: reply with that line first, then list the options again. If no decision is open, ask them to type the command or to confirm that the conversation was never closed, then go on.
+
 ### HiL-1 — Research Puzzle Review (after Stage 1)
 
 ```

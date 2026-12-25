@@ -1,0 +1,176 @@
+# 任务 06 的有意改动：隔天从真正停下的那一步继续。改变意思的几条来自真实会话里走错的情况或审查推演，其余是为它们腾出字符。
+# 格式见 AGENTS.md 的“有意改动清单”。
+
+[[change]]
+file = "SKILL.md"
+reason = "续做先走续做协议。原来这里只写“先读 state.json”，会话常常跳过协议里的位置检查"
+before = '''
+New run: `## Welcome Message`, then `## Getting Started`. Otherwise, before every step:
+'''
+after = '''
+New run: `## Welcome Message`, then `## Getting Started`. `--resume`: `## Resume Protocol` first. Before every step:
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "退回重做时，闸门和人工检查点也要重来（实测有会话跳过它们，直接做后面的阶段）；旧版本的工作区缺少的记录，已经走过的步骤不补问；写明 HiL-7a 的哪两个回答表示选做 Lean（实测有会话把 MAIN 当成不做）"
+before = "A decision to re-run a stage voids older records from that stage on. If chosen, 7a runs before HiL-N1."
+after = "A decision to re-run a stage voids older records and files from that stage on, gates and checkpoints included. Steps an older workspace lacks keys for but went past are not owed: `references/state-fields.md → Older Workspaces`. After MAIN or SELECT, 7a runs before HiL-N1 unless it already ended."
+
+[[change]]
+file = "SKILL.md"
+reason = "模型看不出对话是重新打开的，原来的条件它无从判断（实测 6 次都没有提醒）；改成每次停下来等研究者时就写明以后该输入什么，只听到“继续”时先提醒这句，再列出可选项"
+before = '''
+If a conversation is reopened without `/econ-theory --resume <workspace>`, ask the researcher to type it; protection hooks are off until then.
+'''
+after = '''
+Once a workspace is open, end every message that waits for the researcher with, path filled in: "If you reopen this conversation, first type `/econ-theory --resume <workspace>`; protection is off until then." To a bare “继续” or "continue", reply with that line first, then the open options.
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "把“检查位置”写成“运行命令”，并省出字符"
+before = "1. Check the start folder and the workspace's location: `references/workspace-layout.md → Create or Open a Workspace`."
+after = "1. Run both resume checks in `references/workspace-layout.md → Create or Open a Workspace`."
+
+[[change]]
+file = "SKILL.md"
+reason = "续做时先告诉研究者停在哪里、是什么模式；放在后面几步可能停下来之前"
+before = "2. Check `current_stage` and `stage_status`"
+after = "2. Check `current_stage` and `stage_status`. Tell the researcher the workspace, mode, last recorded step and next step"
+
+[[change]]
+file = "SKILL.md"
+reason = "为上面几条腾出字符：工作区的位置和禁止放进 skill 目录，在 workspace-layout.md 和 Implementation Notes 里都有"
+before = "all projects are stored under `Exploration/` in the start folder, never inside `<SKILL_ROOT>`. Follow `references/workspace-layout.md → Create or Open a Workspace`: check the start folder, then run the command given there."
+after = "run the check and the command in `references/workspace-layout.md → Create or Open a Workspace`."
+
+[[change]]
+file = "references/state-fields.md"
+reason = "旧版本的工作区缺少后来新增的键时，先找别处的记录，已经走过的不补问；旧版本在编译之前就写 finished，不能只凭它判断有 PDF"
+before = '''
+- `finished` — set `true` in the last step of `references/completion.md`, never earlier
+'''
+after = '''
+- `finished` — set `true` in the last step of `references/completion.md`, never earlier
+
+### Older Workspaces
+
+A workspace made by an earlier version lacks the keys added since, and its run never met the gates and checkpoints behind them. For each missing key, take the first case that fits:
+
+1. **Recorded elsewhere:** use that record and do not ask again. Look in `logs/stage-log.md` first; a gate also has its file under `gates/`. For `hil_7a`, look at `lean_verification.decision` and `outputs/formalization_audit.md` (it exists only if Lean was chosen). For `hil_n1`, look at `numerical_simulation.decision` and `outputs/numerical_simulation_decision.md`.
+2. **Recorded nowhere, but a later step in `SKILL.md → Pipeline Overview` has a record** (HiL-N1 is later than HiL-7a, a gate later than its stage): the run went past this step before it existed. Stage 2a came with `gate_1b`, and Stage 3b with `gate_2b`: if the key is missing, treat the stage the same way. Do not go back or ask, and do not fill in a decision nobody made. Say in one line which steps this version added and that the researcher can still ask for them.
+3. **Recorded nowhere, and nothing later is recorded:** this is the next step. Run it or ask as usual.
+
+This is about missing keys. A key that is present but `null` while later steps have records or outputs is a conflict: step 3 of `SKILL.md → Where to Continue`. So is a workspace with outputs from later stages and no record of any stage. A missing `gate_4r` follows its own rule above.
+
+No `pdf_generation` key: earlier versions set `finished` before compiling, so `"finished": true` alone does not show that there is a PDF. If `finished` is `true` and `outputs/manuscript.pdf` exists, the run is finished: say so and change nothing. If `finished` is `true` and there is no PDF, follow **Resuming here** in `references/completion.md`.
+'''
+
+[[change]]
+file = "references/completion.md"
+reason = "停在收尾途中时从哪一步接着做；已通过闸门 6 的论文原样编译（实测有会话在编译前整篇重写）"
+before = '''
+When Stage 10 completes:
+'''
+after = '''
+**Resuming here.** Do step 1b first. It stops here as usual, except for a claim whose decision is already in `logs/stage-log.md`: do not ask about that one again. Then start at the first step whose record is missing: step 2, `outputs/references_verified.md`; step 3b, `outputs/manuscript.tex`; step 3c, `gate_results.gate_6`. If a stage was re-run after a loop-back, records and files from before it do not count. After a Gate 6 `FAIL` that was sent back to an earlier stage, that covers `outputs/references_verified.md`, `outputs/manuscript.tex` and the Gate 6 result: once Stage 10 is done again, start at step 2 and write the manuscript anew in step 3b. Do not review or patch the old one. If Gate 6 passed and `pdf_generation` is `null`, `"failed"` or missing, go to step 3d; if it is `"success"`, go to step 4. Compile `outputs/manuscript.tex` as Gate 6 reviewed it: do not rewrite, reformat or extend it, and do not repeat the steps before. If you find an error in its mathematics, stop and tell the researcher. If you only think it could be longer or better, finish steps 3d to 5 first, then say so. After `"failed"`, compile once before anything else, since the researcher may have fixed it; if it fails again, follow step 3f.
+
+When Stage 10 completes:
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符：“从哪里继续”第 4 步已经指到同一份闸门规则，FT 编号的出处并到那里"
+before = '''
+Other gate rules and FT triggers: `references/gate-rules.md`.
+
+'''
+after = ''
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = "`full` is also an ordinary English word, so it is a mode name only when followed by"
+after = "`full` is also an ordinary word: a mode name only when followed by"
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = "(misspelled, or a space for the hyphen): a mistyped mode name. Treat it as an **Unrecognized mode value** (below)."
+after = "(misspelled, or a space for the hyphen): an **Unrecognized mode value**."
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = "Stage: the common steps and its section in `references/stage-execution.md`"
+after = "Stage: common steps and its section in `references/stage-execution.md`"
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = "unless its output exists: see step 3 of `## Where to Continue`"
+after = "unless its output exists: step 3 of `## Where to Continue`"
+
+[[change]]
+file = "references/checkpoints.md"
+reason = "每个人工检查点结尾都告诉研究者重新打开对话时先输入什么，以及为什么"
+before = "Use the exact format below for each checkpoint. Do not continue until the researcher responds."
+after = '''
+Use the exact format below for each checkpoint. Do not continue until the researcher responds.
+
+After the block, add the line about reopening from `SKILL.md → Where to Continue`, in the language of the conversation. You cannot see that a conversation was reopened, so a message that names no option and only wants to go on (“继续”, “接着做”, "continue") is a sign of it. It is never a decision: reply with that line first, then list the options again. If no decision is open, ask them to type the command or to confirm that the conversation was never closed, then go on.'''
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "闸门失败停下来时同样写明"
+before = "Wait for the researcher's explicit decision. If they proceed"
+after = "Then add the line about reopening the conversation from the start of `references/checkpoints.md`. Wait for the researcher's explicit decision. If they proceed"
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符：四个阶段改成“例如 2a 这样的阶段”，意思不变"
+before = "(`current_stage` cannot show 2a, 3b, 7a or 7b.)"
+after = "(`current_stage` cannot show stages like 2a.)"
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = "path, here and in the files this skill points to, is relative to it."
+after = "path in this skill's files is relative to it."
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = "Never re-run or overwrite on your own."
+after = "Never re-run or overwrite unasked."
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符：前面两处已经指到这份文件"
+before = " Workspace files: `references/workspace-layout.md`."
+after = ""
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = "Full text, required before writing citations, propositions or the manuscript: `references/standing-rules.md`."
+after = "Read `references/standing-rules.md` before writing citations, propositions or the manuscript."
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = "If records and workspace files disagree, list conflicts"
+after = "If records and files disagree, list conflicts"
+
+[[change]]
+file = "references/state-fields.md"
+reason = "选了 Lean 但环境不可用、中途放弃或已经做完，都算这一阶段有记录；否则续做时会再次回到 Lean"
+before = "so `--resume` on a workspace created before Stage 7a existed keeps working"
+after = "so `--resume` on a workspace created before Stage 7a existed keeps working. After MAIN or SELECT, Stage 7a has ended, and HiL-N1 is next, when `environment` is `\"ENVIRONMENT_UNAVAILABLE\"`, when `outputs/lean_verification_report.md` exists, or when `logs/stage-log.md` has a `[STAGE 7a — Lean Verification]` entry or `SKIP LEAN VERIFICATION` at FORMALIZATION APPROVAL"
+
+[[change]]
+file = "SKILL.md"
+reason = "FT 编号的出处从 Gate Limits 并到这里"
+before = "Gate: `references/gate-rules.md`, then its prompt."
+after = "Gate: `references/gate-rules.md` (also FT triggers), then its prompt."
