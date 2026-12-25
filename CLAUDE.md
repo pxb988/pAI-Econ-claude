@@ -1,5 +1,7 @@
 # Project Rules — pAI-Econ-claude
 
+@AGENTS.md
+
 This file contains standing rules that apply to every conversation and every task
 in this repository. Read this file before doing any work.
 

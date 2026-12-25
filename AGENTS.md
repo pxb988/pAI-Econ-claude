@@ -1,0 +1,95 @@
+# 维护规则：`econ-theory` skill
+
+本仓库是 [maxwell2732/pAI-Econ-claude](https://github.com/maxwell2732/pAI-Econ-claude) 的长期自用 fork，把原作者的流程整理成一个可用 `npx skills` 全局安装的 Agent Skill。叫法以 `GLOSSARY.md` 为准，为什么这样发布见 `docs/adr/0001-npx-skill-with-claude-code-fields.md`。
+
+## 目录约定
+
+| 位置 | 放什么 | 会被安装 |
+|---|---|---|
+| `skills/econ-theory/` | Skill 本体，下面四行是它的内部结构 | 是 |
+| `skills/econ-theory/SKILL.md`、`LICENSE` | 入口；许可证副本，与根目录的保持一致 | 是 |
+| `skills/econ-theory/references/` | 运行时要读的说明：`prompts/`（阶段与闸门）、`model_library/`（模型库） | 是 |
+| `skills/econ-theory/assets/` | 要复制到研究工作区的模板：`templates/` | 是 |
+| `skills/econ-theory/scripts/` | 要执行的程序：`hooks/`、`lean_verification/` | 是 |
+| `tools/` | 维护仓库用的脚本 | 否 |
+| `tests/` | 自动检查；`tests/changes/` 是有意改动清单 | 否 |
+| `AGENTS.md`、`docs/adr/`、`GLOSSARY.md` | 本 fork 的规则、决策和术语 | 否 |
+| `CLAUDE.md` | 引用本文件；原作者的规则暂时保留，里面的旧路径按下面的对照表换算 | 否 |
+| `Exploration/`、`examples/`、`legacy/`、`figures/`、`README*.md`、`CHANGELOG.md`、`THEORETICAL_ECON_MIGRATION_PLAN.md`、`docs/` 下的其余文件 | 原作者的示例和文档，保持原文 | 否 |
+
+- `SKILL.md` 只能出现在 `skills/econ-theory/`。根目录一旦有 `SKILL.md`，npx 会把整个仓库装进去。
+- 更新会清空并替换 Skill 本体，所以研究工作区、Lean 设置和缓存都要放在它之外。Lean 设置 `lean_env.json` 和它的缓存目前仍在本体内，重装会丢；移出之前，用环境变量 `PAI_ECON_LEAN_PROJECT` 指定 Mathlib 位置。
+- 原作者文档里的旧命令（`/mode`、`/theoretical-economics-claude-skill`）、旧路径和对根目录 `settings.json` 的说明，在本 fork 里都已失效，以 `skills/econ-theory/SKILL.md` 为准。
+
+原位置与新位置：
+
+| 原位置 | 新位置（在 `skills/econ-theory/` 下） |
+|---|---|
+| `SKILL.md` | `SKILL.md` |
+| `prompts/`、`model_library/` | `references/` 下的同名目录 |
+| `templates/` | `assets/templates/` |
+| `lean_verification/` | `scripts/lean_verification/` |
+| `.claude/hooks/` | `scripts/hooks/` |
+| `settings.json`、`.claude/commands/mode.md`、`.claude/commands/theoretical-economics-claude-skill.md` | 已删除，git 历史可找回 |
+
+## 只搬不改写
+
+原作者的文字逐字保留，这样合并他的新版本时大部分改动能自动归位。允许的改动只有三种：
+
+1. 路径和命令名，由 `tools/rewrite_paths.py` 统一替换。
+2. 入口的章节顺序。
+3. 维护者确认过的修正和新增文字。首轮整理的依据是维护者本地的规格 `.scratch/econ-theory-skill/spec.md`（不提交）。
+
+后两种逐处登记到有意改动清单。想润色原文，或发现范围之外的错误时，先告诉维护者，由维护者决定改不改。
+
+## 路径写法
+
+`python3 tools/rewrite_paths.py` 把新合并进来的旧路径改成下面的写法，可以重复运行；加 `--check` 只检查不改。
+
+| 类别 | 原文 | 写法 |
+|---|---|---|
+| Skill 自带的文件，在文字里提到 | `prompts/00-intake.md` | 相对 skill 根目录：`references/prompts/00-intake.md` |
+| Skill 自带的文件，在 Markdown 的 shell 代码块里，或紧跟在 `python`、`bash` 后面 | `python lean_verification/runner/lean_verify.py` | `python "<SKILL_ROOT>/scripts/lean_verification/runner/lean_verify.py"` |
+| Skill 自带的文件，在 `scripts/hooks/` 的程序里实际读取或执行 | `$CLAUDE_PROJECT_DIR/lean_verification/lean_env.json` | 固定的全局安装位置：`$HOME/.claude/skills/econ-theory/scripts/…` |
+| 研究工作区里的文件 | `Exploration/…`、`outputs/…`、`verification/…` | 不变 |
+| 只在仓库里的文件 | `README`、`CLAUDE.md` | 不变 |
+
+- `<SKILL_ROOT>` 是占位符，实际位置由 `SKILL.md` 给出。Claude Code 只在 `SKILL.md` 里替换 `${CLAUDE_SKILL_DIR}`，参考资料里写它不会生效。
+- `theoretical-economics-claude-skill` 前面带 `/` 时是命令，换成 `/econ-theory`；不带时是流程名和论文署名，保留。
+
+## 有意改动清单
+
+放在 `tests/changes/`，每个任务一个文件，命名 `NN-<主题>.toml`，检查时按文件名顺序合并读取。路径和命令名的替换不用登记，其余与原文的差异都要登记，否则检查失败。
+
+```toml
+[[change]]                 # 改一处原文；before 在文件里必须恰好出现一次
+file = "references/prompts/07-proof-sketch.md"   # 相对 skill 根目录
+reason = "为什么改"
+before = '''原文'''
+after = '''新文'''          # 删除时写空字符串；新增时 before 写相邻的原文，after 写原文加新文
+
+[[new_file]]               # 原仓库没有的文件
+file = "scripts/hooks/example.py"
+reason = "为什么加"
+
+[[rewritten]]              # 整份重写，不再与原文逐行比较；只能用于 .sh 和 .py，且不能同时登记 change
+file = "scripts/hooks/protect-files.sh"
+reason = "为什么重写，靠什么测试保证行为"
+```
+
+比对的基线是 `tests/baseline.toml` 里记录的原作者提交。
+
+## 自动检查
+
+```bash
+python3 -m unittest discover -s tests
+```
+
+- 只跑一个主题时加 `-p 'test_<主题>*.py'`。需要 Python 3.11 以上、Node 和 npm，首次运行要联网下载 `skills` 工具；不用安装其他依赖。
+- 检查对象是装好的 skill：先把工作目录里未被 git 忽略的文件（含未提交的改动，不含 `.scratch/`）复制成一份干净来源，再用真实的 `npx skills` 全局安装到临时用户目录。
+- 新主题新建 `tests/test_<主题>.py`，用 `installed_skill.get()` 取装好的目录，用 `skill_entry.run_hooks()` 按 Claude Code 的方式触发 hook。
+- 安装前会确认所有安装目标都在临时目录内，安装后会确认真实用户目录里的 skill 和锁文件没有变化。
+
+## 合并原作者的更新
+
+步骤待补。
