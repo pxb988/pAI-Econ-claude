@@ -7,11 +7,11 @@ reason = "原来的第一、二条规则会拦下流程自己需要的追加，�
 
 [[new_file]]
 file = "scripts/hooks/protect_files.py"
-reason = "第一、二条规则的判断和提示文字"
+reason = "各条规则的判断和提示文字；任务 07 写第一、二条，第三、四条由任务 09 加入"
 
 [[new_file]]
 file = "scripts/hooks/shell_commands.py"
-reason = "从终端命令里找出执行的程序和写入的文件，供两个保护脚本共用（guard-lean.sh 之后也会用它）"
+reason = "从终端命令里找出执行的程序和写入的文件，供两个保护脚本共用（protect_files.py 和 guard_lean.py）"
 
 [[change]]
 file = "references/prompts/07b-numerical-simulation.md"
