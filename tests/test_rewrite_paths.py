@@ -12,7 +12,7 @@ import installed_skill
 SCRIPT = installed_skill.REPO / "tools" / "rewrite_paths.py"
 LEAN = "lean_verification/runner/lean_verify.py"
 ROOTED = f'"<SKILL_ROOT>/scripts/{LEAN}"'
-GLOBAL = "$HOME/.claude/skills/econ-theory"
+IN_HOOK = "$SKILL_ROOT"
 
 # (文件名, 原文, 应得的结果)
 CASES = {
@@ -35,11 +35,11 @@ CASES = {
     "只是提到脚本": ("a.md", f"goes through `{LEAN}`.", f"goes through `scripts/{LEAN}`."),
     "程序里的说明": ("a.py", f'"use lean_verification/lean_env.json." # <repo>/{LEAN}',
                f'"use scripts/lean_verification/lean_env.json." # <SKILL_ROOT>/scripts/{LEAN}'),
-    "hook 用固定的全局位置": ("scripts/hooks/a.sh",
+    "hook 按脚本自己的位置找": ("scripts/hooks/a.sh",
                     f'[ -f "$CLAUDE_PROJECT_DIR/lean_verification/lean_env.json" ]\nblock "run\n  python {LEAN} audit"',
-                    f'[ -f "{GLOBAL}/scripts/lean_verification/lean_env.json" ]\nblock "run\n  python {GLOBAL}/scripts/{LEAN} audit"'),
+                    f'[ -f "{IN_HOOK}/scripts/lean_verification/lean_env.json" ]\nblock "run\n  python {IN_HOOK}/scripts/{LEAN} audit"'),
     "Python 写的 hook 也一样": ("scripts/hooks/a.py", "# $CLAUDE_PROJECT_DIR/lean_verification/lean_env.json",
-                          f"# {GLOBAL}/scripts/lean_verification/lean_env.json"),
+                          f"# {IN_HOOK}/scripts/lean_verification/lean_env.json"),
     "hook 提到自己": ("a.md", "enforced by `.claude/hooks/protect-files.sh`", "enforced by `scripts/hooks/protect-files.sh`"),
     "命令名": ("a.md", '/theoretical-economics-claude-skill --task x\n/mode empirical-companion "y"\nthe `/mode` command',
             '/econ-theory --task x\n/econ-theory empirical-companion "y"\nthe `/econ-theory` command'),

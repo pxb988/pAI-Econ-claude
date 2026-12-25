@@ -4,21 +4,13 @@ description: "Human-in-the-loop theoretical economics research pipeline: from ec
 disable-model-invocation: true
 hooks:
   PreToolUse:
-    - matcher: "Edit|Write"
+    - matcher: "Edit|Write|Bash"
       hooks:
         - type: command
-          command: 'bash "$HOME/.claude/skills/econ-theory/scripts/hooks/protect-files.sh"'
+          command: 'f=.claude/skills/econ-theory/scripts/hooks/protect-files.sh; d="$CLAUDE_PROJECT_DIR"; while [ -n "$d" ] && [ ! -f "$d/$f" ]; do d="${d%/*}"; done; bash "$d/$f"'
           timeout: 5
         - type: command
-          command: 'bash "$HOME/.claude/skills/econ-theory/scripts/hooks/guard-lean.sh"'
-          timeout: 5
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: 'bash "$HOME/.claude/skills/econ-theory/scripts/hooks/protect-files.sh"'
-          timeout: 5
-        - type: command
-          command: 'bash "$HOME/.claude/skills/econ-theory/scripts/hooks/guard-lean.sh"'
+          command: 'f=.claude/skills/econ-theory/scripts/hooks/guard-lean.sh; d="$CLAUDE_PROJECT_DIR"; while [ -n "$d" ] && [ ! -f "$d/$f" ]; do d="${d%/*}"; done; bash "$d/$f"'
           timeout: 5
 ---
 

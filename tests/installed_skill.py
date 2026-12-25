@@ -1,4 +1,4 @@
-"""把仓库里的 skill 用真实的 `npx skills` 装进隔离的临时用户目录，供各主题的测试共用。
+"""把仓库里的 skill 用真实的 `npx skills` 装进隔离环境里的一个论文文件夹，供各主题的测试共用。
 
 测试里通常只需要一行：
 
@@ -20,9 +20,7 @@ from typing import Dict, Iterable, Optional
 REPO = Path(__file__).resolve().parent.parent
 SKILL_NAME = "econ-theory"
 SKILLS_CLI = "skills@1.12.2"
-# 同时装给一个读 ~/.agents/skills 的工具，才会得到维护者机器上的布局：
-# 实体在 ~/.agents/skills，~/.claude/skills 下是软链接。只装 claude-code 时是直接复制。
-_AGENTS = ("--agent", "claude-code", "--agent", "codex")
+INSTALL_FLAGS = ("--project", "--yes", "--agent", "claude-code", "--gitignore")
 
 # 决定安装位置的变量，全部指进临时目录。
 _LOCATION_VARS = {
@@ -114,17 +112,19 @@ def _export_repo(dest: Path) -> None:
 
 
 class Sandbox:
-    """一个隔离的临时用户目录，外加一份干净的安装来源。"""
+    """一个隔离的临时用户目录，里面有一个论文文件夹，外加一份干净的安装来源。"""
 
     def __init__(self) -> None:
         self.root = Path(tempfile.mkdtemp(prefix="econ-theory-test-"))
         self.home = self.root / "home"
+        self.paper = self.home / "my paper"
         self.source = self.root / "source"
         self.env = {k: os.environ[k] for k in _INHERITED_VARS if k in os.environ}
         for var, rel in _LOCATION_VARS.items():
             path = self.home / rel
             path.mkdir(parents=True, exist_ok=True)
             self.env[var] = str(path)
+        self.paper.mkdir()
         (self.root / "tmp").mkdir()
         self.env.update(
             TMPDIR=str(self.root / "tmp"),
@@ -139,15 +139,14 @@ class Sandbox:
     @property
     def skill_dir(self) -> Path:
         """Claude Code 看到的安装位置。"""
-        return self.home / ".claude" / "skills" / SKILL_NAME
+        return self.paper / ".claude" / "skills" / SKILL_NAME
 
     def install(self) -> Path:
         assert_targets_inside(self.env, self.root)
         before = real_user_state()
         result = subprocess.run(
-            ["npx", "--yes", "--prefer-offline", SKILLS_CLI, "add", str(self.source),
-             "--global", "--yes", *_AGENTS],
-            cwd=self.home, env=self.env, stdin=subprocess.DEVNULL,
+            ["npx", "--yes", "--prefer-offline", SKILLS_CLI, "add", str(self.source), *INSTALL_FLAGS],
+            cwd=self.paper, env=self.env, stdin=subprocess.DEVNULL,
             capture_output=True, text=True, timeout=300,
         )
         if real_user_state() != before:

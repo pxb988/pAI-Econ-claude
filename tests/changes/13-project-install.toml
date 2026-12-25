@@ -1,0 +1,29 @@
+# 任务 13 的有意改动：装在哪个论文文件夹都能找到自带的脚本。
+# 入口的 hook 命令登记在 03-installable-skill.toml。
+
+[[change]]
+file = "scripts/hooks/guard-lean.sh"
+reason = "项目级安装后位置不固定，按脚本自己的位置推算 skill 根目录"
+before = '''
+set -uo pipefail
+'''
+after = '''
+set -uo pipefail
+
+# Where this skill is installed, found from this script's own location.
+SKILL_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+'''
+
+[[change]]
+file = "scripts/hooks/guard-lean.sh"
+reason = "论文文件夹的路径常含空格，提示里的命令要加引号才能照着运行"
+before = '''
+  python lean_verification/runner/lean_verify.py env-check
+  python lean_verification/runner/lean_verify.py attempt --workspace <W> --claim-id <ID>
+  python lean_verification/runner/lean_verify.py audit   --workspace <W>
+'''
+after = '''
+  python \"$SKILL_ROOT/lean_verification/runner/lean_verify.py\" env-check
+  python \"$SKILL_ROOT/lean_verification/runner/lean_verify.py\" attempt --workspace <W> --claim-id <ID>
+  python \"$SKILL_ROOT/lean_verification/runner/lean_verify.py\" audit   --workspace <W>
+'''

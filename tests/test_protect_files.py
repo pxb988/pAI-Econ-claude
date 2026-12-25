@@ -27,6 +27,7 @@ class HookCase(unittest.TestCase):
         self.workspace = self.root / "Exploration/Project_001_Test"
         self.workspace.mkdir(parents=True)
         self.env = installed_skill.shared().env
+        self.skill = installed_skill.get()
 
     def put(self, name: str, text: str = RECORDED) -> Path:
         path = self.workspace / name
@@ -35,7 +36,7 @@ class HookCase(unittest.TestCase):
         return path
 
     def run_tool(self, tool: str, cwd=None, **tool_input):
-        return skill_entry.run_hooks(installed_skill.get(), self.env, tool, tool_input, cwd or self.workspace)
+        return skill_entry.run_hooks(self.skill, self.env, tool, tool_input, cwd or self.workspace)
 
     def assert_allowed(self, tool: str, cwd=None, **tool_input):
         results = self.run_tool(tool, cwd, **tool_input)
@@ -320,12 +321,10 @@ class WhenItCannotJudge(HookCase):
         self.idea = str(self.put(IDEA))
 
     def broken_skill(self) -> Path:
-        """另装一份可以随意弄坏的副本，并让 hook 命令指向它。"""
-        home = self.root / "home"
-        skill = home / ".claude/skills/econ-theory"
-        shutil.copytree(installed_skill.get(), skill)
-        self.env = {**self.env, "HOME": str(home)}
-        return skill
+        """另一个论文文件夹，里面装着可以随意弄坏的副本。"""
+        self.skill = self.root / "other paper/.claude/skills/econ-theory"
+        shutil.copytree(installed_skill.get(), self.skill)
+        return self.skill
 
     def assert_everything_passes(self):
         for tool, tool_input in (("Write", {"file_path": self.idea, "content": "x"}), ("Bash", {"command": f"rm '{self.idea}'"}),
@@ -333,11 +332,12 @@ class WhenItCannotJudge(HookCase):
             self.assert_allowed(tool, **tool_input)
 
     def test_input_that_is_not_a_tool_call(self):
-        command, = [c for c in skill_entry.hook_commands(installed_skill.get())["Bash"] if "protect-files.sh" in c]
+        command, = [c for c in skill_entry.commands_for(self.skill, "Bash") if "protect-files.sh" in c]
+        env = {**self.env, "CLAUDE_PROJECT_DIR": str(installed_skill.shared().paper)}
         for raw in (b"", b"not json", b"[]", b"null", b'{"tool_input": 3}', b'{"tool_input": {}}', b"\xff\xfe",
                     b'{"tool_input": {"command": null}}', b'{"tool_input": {"file_path": 7}}', b'{"tool_name": "Write"'):
             with self.subTest(raw):
-                done = subprocess.run(["/bin/sh", "-c", command], input=raw, env=self.env, cwd=self.workspace, capture_output=True)
+                done = subprocess.run(["/bin/sh", "-c", command], input=raw, env=env, cwd=self.workspace, capture_output=True)
                 self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_a_command_the_shell_could_not_parse_either(self):

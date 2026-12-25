@@ -20,6 +20,9 @@
 
 set -uo pipefail
 
+# Where this skill is installed, found from this script's own location.
+SKILL_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+
 payload="$(cat 2>/dev/null || true)"
 [ -z "$payload" ] && exit 0
 
@@ -59,9 +62,9 @@ compiler. A direct call bypasses the budget, the wall-clock timeout, the
 process-tree kill, the forced \`autoImplicit false\`, and the proof search log.
 
 Use instead:
-  python $HOME/.claude/skills/econ-theory/scripts/lean_verification/runner/lean_verify.py env-check
-  python $HOME/.claude/skills/econ-theory/scripts/lean_verification/runner/lean_verify.py attempt --workspace <W> --claim-id <ID>
-  python $HOME/.claude/skills/econ-theory/scripts/lean_verification/runner/lean_verify.py audit   --workspace <W>
+  python \"$SKILL_ROOT/scripts/lean_verification/runner/lean_verify.py\" env-check
+  python \"$SKILL_ROOT/scripts/lean_verification/runner/lean_verify.py\" attempt --workspace <W> --claim-id <ID>
+  python \"$SKILL_ROOT/scripts/lean_verification/runner/lean_verify.py\" audit   --workspace <W>
 
 If the budget is exhausted, that is the answer: write VERIFICATION INCOMPLETE
 and continue to Stage 7b / Stage 8. Only the researcher extends a budget, with
@@ -76,9 +79,9 @@ fi
 # to it. The harness depends on that build staying exactly as it is.
 provider="${PAI_ECON_LEAN_PROJECT:-}"
 if [ -z "$provider" ] && [ -n "${CLAUDE_PROJECT_DIR:-}" ] \
-   && [ -f "$HOME/.claude/skills/econ-theory/scripts/lean_verification/lean_env.json" ]; then
+   && [ -f "$SKILL_ROOT/scripts/lean_verification/lean_env.json" ]; then
   provider="$(grep -o '"provider_project"[[:space:]]*:[[:space:]]*"[^"]*"' \
-              "$HOME/.claude/skills/econ-theory/scripts/lean_verification/lean_env.json" 2>/dev/null \
+              "$SKILL_ROOT/scripts/lean_verification/lean_env.json" 2>/dev/null \
               | head -1 | sed 's/.*:[[:space:]]*"//; s/"$//')"
 fi
 

@@ -78,14 +78,14 @@ class Machine:
     def __init__(self, root: Path, home: Path | None = None, skill: Path | None = None) -> None:
         self.root = root
         self.home = home or root / "some one"
-        self.skill = skill or self.home / ".claude/skills/econ-theory"
+        self.folder = root / "my paper"
+        self.skill = skill or self.folder / ".claude/skills/econ-theory"
         if skill is None:
             shutil.copytree(installed_skill.get(), self.skill)
         self.settings = self.home / ".config/econ-theory/lean_env.json"
         self.cache = self.settings.with_name("lean_env_cache.json")
         self.mathlib = self.home / "mathlib_project"
-        self.folder = root / "my paper"
-        self.folder.mkdir()
+        self.folder.mkdir(exist_ok=True)
         # 从零搭环境变量，不继承真实的 ELAN_HOME、PAI_ECON_LEAN_PROJECT；PATH 里没有 lake。
         self.env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin", "LANG": "en_US.UTF-8",
                     "PYTHONDONTWRITEBYTECODE": "1"}

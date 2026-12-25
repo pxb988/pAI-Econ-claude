@@ -91,7 +91,7 @@ def canonical(text: str) -> str:
     folders = [(new, old) for old, new in BASELINE["moves"].items() if old.endswith("/")]
     names = "|".join(re.escape(name) for pair in folders for name in pair)
     text = re.sub(
-        r"(?:<SKILL_ROOT>|<repo>|\$CLAUDE_PROJECT_DIR|\$HOME/\.claude/skills/econ-theory)/(?=" + names + ")", "", text)
+        r"(?:<SKILL_ROOT>|<repo>|\$CLAUDE_PROJECT_DIR|\$SKILL_ROOT)/(?=" + names + ")", "", text)
     for new, old in folders:
         text = text.replace(new, old)
     return re.sub(r"(?<![\w./-])/(?:theoretical-economics-claude-skill|mode)(?![\w/-])", "/econ-theory", text)

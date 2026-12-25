@@ -42,12 +42,14 @@ class OnlyTheSkillBodyIsInstalled(unittest.TestCase):
         self.skill = installed_skill.get()
 
     def test_exactly_one_skill_is_installed(self):
-        for folder in (self.skill.parent, self.skill.resolve().parent):
-            self.assertEqual([p.name for p in folder.iterdir()], ["econ-theory"], folder)
+        self.assertEqual([p.name for p in self.skill.parent.iterdir()], ["econ-theory"])
 
-    def test_layout_matches_a_real_global_install(self):
-        self.assertTrue(self.skill.is_symlink())
-        self.assertEqual(self.skill.resolve().parent.parts[-2:], (".agents", "skills"))
+    def test_it_lands_in_the_paper_folder_and_nowhere_global(self):
+        sandbox = installed_skill.shared()
+        self.assertEqual(self.skill.resolve(), (sandbox.paper / ".claude/skills/econ-theory").resolve())
+        self.assertEqual({p.name for p in sandbox.paper.iterdir()}, {".claude", ".gitignore", "skills-lock.json"})
+        found = [p for p in sandbox.home.rglob("econ-theory") if not p.is_relative_to(sandbox.paper)]
+        self.assertEqual(found, [])
 
     def test_top_level_holds_only_the_standard_folders(self):
         folders = {p.name for p in self.skill.iterdir() if p.is_dir()}
@@ -76,7 +78,7 @@ class ReinstallLeavesOutsideFilesAlone(unittest.TestCase):
         sandbox = installed_skill.Sandbox()
         self.addCleanup(sandbox.close)
         sandbox.install()
-        draft = sandbox.home / "my paper/Exploration/Project_001_Test/outputs/research_intake.md"
+        draft = sandbox.paper / "Exploration/Project_001_Test/outputs/research_intake.md"
         draft.parent.mkdir(parents=True)
         draft.write_text("研究稿\n", encoding="utf-8")
         sandbox.install()

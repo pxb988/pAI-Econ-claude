@@ -27,8 +27,8 @@ MOVED = {
 
 # 参考资料里的占位符，实际位置由 SKILL.md 给出。
 SKILL_ROOT = "<SKILL_ROOT>"
-# hook 脚本不经过 Claude 阅读，只能写死全局安装位置（见 docs/adr/0001）。
-INSTALLED_ROOT = "$HOME/.claude/skills/econ-theory"
+# hook 脚本不经过 Claude 阅读，用脚本开头按自身位置算出的变量。
+HOOK_ROOT = "$SKILL_ROOT"
 
 _OLD = "|".join(re.escape(name) for name in MOVED)
 # 前面还有路径（如 <workspace>/templates/）说明属于别处；“── ” 是目录树条目，相对它的上级。
@@ -44,7 +44,7 @@ _COMMAND = re.compile(r"(?<![\w./\\>-])/(?:theoretical-economics-claude-skill|mo
 
 
 def rewrite(text: str, path: Path) -> str:
-    root = INSTALLED_ROOT if path.parent.name == "hooks" else SKILL_ROOT
+    root = HOOK_ROOT if path.parent.name == "hooks" else SKILL_ROOT
     # 只在 Markdown 的命令里加引号；程序里的命令写在字符串中，加引号会截断字符串。
     quote = '"' if path.suffix == ".md" else ""
     text = _REPO_ROOTED.sub(lambda m: f"{root}/{MOVED[m[1]]}/", text)

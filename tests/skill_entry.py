@@ -70,17 +70,24 @@ def hook_commands(skill: Path) -> Dict[str, List[str]]:
     return commands
 
 
-def run_hooks(skill: Path, env: Dict[str, str], tool: str, tool_input: dict, cwd: Path) -> List[HookResult]:
-    """像 Claude Code 那样，把一次工具调用交给所有匹配的 hook。"""
+def commands_for(skill: Path, tool: str) -> List[str]:
+    """一次工具调用会触发的全部 hook 命令。"""
+    return [c for matcher, commands in hook_commands(skill).items() if re.fullmatch(matcher, tool) for c in commands]
+
+
+def run_hooks(skill: Path, env: Dict[str, str], tool: str, tool_input: dict, cwd: Path,
+              started_in: Path | None = None) -> List[HookResult]:
+    """像 Claude Code 那样，把一次工具调用交给所有匹配的 hook。
+
+    `started_in` 是启动 Claude Code 的文件夹，默认是装了这个 skill 的论文文件夹。
+    """
+    project = started_in or skill.parents[2]
     payload = {"hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": tool_input, "cwd": str(cwd)}
     results = []
-    for matcher, commands in hook_commands(skill).items():
-        if not re.fullmatch(matcher, tool):
-            continue
-        for command in commands:
-            done = subprocess.run(
-                ["/bin/sh", "-c", command], input=json.dumps(payload), cwd=cwd,
-                env={**env, "CLAUDE_PROJECT_DIR": str(cwd)}, capture_output=True, text=True, timeout=30,
-            )
-            results.append(HookResult(command, done.returncode, done.stderr))
+    for command in commands_for(skill, tool):
+        done = subprocess.run(
+            ["/bin/sh", "-c", command], input=json.dumps(payload), cwd=cwd,
+            env={**env, "CLAUDE_PROJECT_DIR": str(project)}, capture_output=True, text=True, timeout=30,
+        )
+        results.append(HookResult(command, done.returncode, done.stderr))
     return results

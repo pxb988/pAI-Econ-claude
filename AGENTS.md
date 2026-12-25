@@ -1,6 +1,6 @@
 # 维护规则：`econ-theory` skill
 
-本仓库是 [maxwell2732/pAI-Econ-claude](https://github.com/maxwell2732/pAI-Econ-claude) 的长期自用 fork，把原作者的流程整理成一个可用 `npx skills` 全局安装的 Agent Skill。叫法以 `GLOSSARY.md` 为准，为什么这样发布见 `docs/adr/0001-npx-skill-with-claude-code-fields.md`。
+本仓库是 [maxwell2732/pAI-Econ-claude](https://github.com/maxwell2732/pAI-Econ-claude) 的长期自用 fork，把原作者的流程整理成一个用 `npx skills` 装进单个论文文件夹的 Agent Skill。叫法以 `GLOSSARY.md` 为准，为什么这样发布见 `docs/adr/0001-npx-skill-with-claude-code-fields.md`。
 
 ## 目录约定
 
@@ -59,10 +59,11 @@
 |---|---|---|
 | Skill 自带的文件，在文字里提到 | `prompts/00-intake.md` | 相对 skill 根目录：`references/prompts/00-intake.md` |
 | Skill 自带的文件，在 Markdown 的 shell 代码块里，或紧跟在 `python`、`bash` 后面 | `python lean_verification/runner/lean_verify.py` | `python "<SKILL_ROOT>/scripts/lean_verification/runner/lean_verify.py"` |
-| Skill 自带的文件，在 `scripts/hooks/` 的程序里实际读取或执行 | `$CLAUDE_PROJECT_DIR/lean_verification/lean_env.json` | 固定的全局安装位置：`$HOME/.claude/skills/econ-theory/scripts/…` |
+| Skill 自带的文件，在 `scripts/hooks/` 的程序里实际读取或执行 | `$CLAUDE_PROJECT_DIR/lean_verification/lean_env.json` | 按脚本自己的位置推算：`$SKILL_ROOT/scripts/…`，变量在脚本开头定义；同目录的文件可以直接用 `$(dirname "$0")/…` |
 | 研究工作区里的文件 | `Exploration/…`、`outputs/…`、`verification/…` | 不变 |
 | 只在仓库里的文件 | `README`、`CLAUDE.md` | 不变 |
 
+- 入口 frontmatter 的 hook 命令从 `$CLAUDE_PROJECT_DIR` 逐级向上找 `.claude/skills/econ-theory`，这样从论文的子文件夹启动也有效。
 - `<SKILL_ROOT>` 是占位符，实际位置由 `SKILL.md` 给出。Claude Code 只在 `SKILL.md` 里替换 `${CLAUDE_SKILL_DIR}`，参考资料里写它不会生效。
 - `theoretical-economics-claude-skill` 前面带 `/` 时是命令，换成 `/econ-theory`；不带时是流程名和论文署名，保留。
 
@@ -95,7 +96,7 @@ python3 -m unittest discover -s tests
 ```
 
 - 只跑一个主题时加 `-p 'test_<主题>*.py'`。需要 Python 3.11 以上、Node 和 npm，首次运行要联网下载 `skills` 工具；不用安装其他依赖。
-- 检查对象是装好的 skill：先把工作目录里未被 git 忽略的文件（含未提交的改动，不含 `.scratch/`）复制成一份干净来源，再用真实的 `npx skills` 全局安装到临时用户目录。
+- 检查对象是装好的 skill：先把工作目录里未被 git 忽略的文件（含未提交的改动，不含 `.scratch/`）复制成一份干净来源，再用真实的 `npx skills add --project` 装进临时用户目录下的一个论文文件夹。
 - 新主题新建 `tests/test_<主题>.py`，用 `installed_skill.get()` 取装好的目录，用 `skill_entry.run_hooks()` 按 Claude Code 的方式触发 hook。
 - 安装前会确认所有安装目标都在临时目录内，安装后会确认真实用户目录里的 skill 和锁文件没有变化。
 

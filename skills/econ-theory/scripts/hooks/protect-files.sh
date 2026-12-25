@@ -26,7 +26,7 @@ payload="$(cat 2>/dev/null || true)"
 # the script is missing, and that would block every call. No python3, no script, a
 # crash or a timeout all leave the output empty, so the call goes through.
 # -B keeps Python from writing a cache into the installed skill.
-verdict="$(printf '%s' "$payload" | python3 -EsSB "$HOME/.claude/skills/econ-theory/scripts/hooks/protect_files.py" || true)"
+verdict="$(printf '%s' "$payload" | python3 -EsSB "$(dirname "$0")/protect_files.py" || true)"
 case "$verdict" in
   "BLOCKED by "*) printf '%s\n' "$verdict" >&2; exit 2 ;;
 esac
