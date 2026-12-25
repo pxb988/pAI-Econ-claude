@@ -9,7 +9,7 @@
 | `skills/econ-theory/` | Skill 本体，下面四行是它的内部结构 | 是 |
 | `skills/econ-theory/SKILL.md`、`LICENSE` | 入口；许可证副本，与根目录的保持一致 | 是 |
 | `skills/econ-theory/references/` | 运行时要读的说明：`prompts/`（阶段与闸门）、`model_library/`（模型库），以及从原入口和 `CLAUDE.md` 拆出来的七份说明 | 是 |
-| `skills/econ-theory/assets/` | 要复制到研究工作区的模板：`templates/` | 是 |
+| `skills/econ-theory/assets/` | 要复制到研究工作区的模板：`templates/`；版本信息：`version.json` | 是 |
 | `skills/econ-theory/scripts/` | 要执行的程序：`hooks/`、`lean_verification/` | 是 |
 | `tools/` | 维护仓库用的脚本 | 否 |
 | `tests/` | 自动检查；`tests/changes/` 是有意改动清单 | 否 |
@@ -64,6 +64,7 @@
 | 只在仓库里的文件 | `README`、`CLAUDE.md` | 不变 |
 
 - 入口 frontmatter 的 hook 命令从 `$CLAUDE_PROJECT_DIR` 逐级向上找 `.claude/skills/econ-theory`，这样从论文的子文件夹启动也有效。
+- 启动 Claude Code 的文件夹在 `SKILL.md` 里写 `${CLAUDE_PROJECT_DIR}`，参考资料的命令里写占位符 `<START_FOLDER>`，路径用单引号。
 - `<SKILL_ROOT>` 是占位符，实际位置由 `SKILL.md` 给出。Claude Code 只在 `SKILL.md` 里替换 `${CLAUDE_SKILL_DIR}`，参考资料里写它不会生效。
 - `theoretical-economics-claude-skill` 前面带 `/` 时是命令，换成 `/econ-theory`；不带时是流程名和论文署名，保留。
 
