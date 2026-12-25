@@ -1,14 +1,14 @@
 ## Create or Open a Workspace
 
-The **start folder** is the folder Claude Code was started in. `SKILL.md → Skill Root` gives its path; `pwd` and the git root can differ from it. Replace `<START_FOLDER>`, `<SKILL_ROOT>` and the other placeholders, then run each command as written.
+The **start folder** is the folder Claude Code was started in. `SKILL.md → Skill Root` gives its path; `pwd` and the git root can differ from it. Replace `<START_FOLDER>`, `<SKILL_ROOT>` and the other placeholders, then run each command as written. Keep the single quotes around a path, and write a `'` inside it as `'\''`.
 
 ### Check the start folder
 
 New run or resume, do this first:
 
 ```bash
-d="<START_FOLDER>"; d="${d%/}"
-while [ -n "$d" ] && [ ! -d "$d/.claude/skills/econ-theory/scripts/hooks" ]; do d="${d%/*}"; done
+d='<START_FOLDER>'; d="${d%/}"; h=scripts/hooks
+while [ -n "$d" ] && [ ! -f "$d/.claude/skills/econ-theory/$h/protect-files.sh" ]; do d="${d%/*}"; done
 [ -n "$d" ] && echo "PROTECTED BY: $d" || echo "NOT PROTECTED"
 ```
 
@@ -23,20 +23,23 @@ All projects are stored under `Exploration/` in the start folder, one folder eac
 Then run this. It takes the highest existing number plus one, falls back to `~/Desktop/Exploration/` and numbers again there if the start folder is not writable, and keeps the research out of the paper's git commits. An existing `.gitignore` stays as it is.
 
 ```bash
-START="<START_FOLDER>"; SKILL="<SKILL_ROOT>"; NAME="<ModelAbbrev>"
+START='<START_FOLDER>'; SKILL='<SKILL_ROOT>'; NAME='<ModelAbbrev>'
 in_skill() (
-  p="$1"; while [ ! -d "$p" ]; do p="$(dirname "$p")"; done; p="$(cd "$p" && pwd -P)"
+  p="$1"; while [ ! -d "$p" ]; do p="$(dirname "$p")"; done; p="$(cd "$p" 2>/dev/null && pwd -P)" || exit 1
   until [ "$p" -ef "$SKILL" ]; do [ "$p" = / ] && exit 1; p="$(dirname "$p")"; done
 )
 (
+  [ -d "$START" ] && [ -d "$SKILL/references" ] || { echo "FAILED: check both paths: $START and $SKILL"; exit 1; }
   for base in "$START" "$HOME/Desktop"; do
     E="${base%/}/Exploration"
     in_skill "$E" && { echo "REFUSED: $E is inside the skill folder $SKILL"; exit 1; }
-    mkdir -p "$E" 2>/dev/null && [ -w "$E" ] || continue
+    mkdir -p "$E" 2>/dev/null && [ -w "$E" ] && [ -x "$E" ] || continue
     [ -e "$E/.gitignore" ] || echo '*' > "$E/.gitignore"
     N="$(command ls "$E" | sed -n 's/^Project_\([0-9][0-9]*\)_.*/\1/p' | sort -n | awk '{n = $1} END {printf "%03d", n + 1}')"
     W="$E/Project_${N}_$NAME"
-    mkdir "$W" && mkdir "$W/initial_context" "$W/outputs" "$W/gates" "$W/logs" && echo "WORKSPACE: $W" && exit 0
+    mkdir "$W" && mkdir "$W/initial_context" "$W/outputs" "$W/gates" "$W/logs" || continue
+    git -C "$W" rev-parse 2>/dev/null && ! git -C "$W" check-ignore -q state.json && echo "NOT IGNORED BY GIT: $E/.gitignore"
+    echo "WORKSPACE: $W"; exit 0
   done
   echo "FAILED: could not create a workspace in $START or on the Desktop"; exit 1
 )
@@ -44,28 +47,32 @@ in_skill() (
 
 - `WORKSPACE: <path>`: all outputs go inside this directory. Record the full path in `state.json`.
 - `REFUSED`: updating the skill empties that folder, so anything written there would be lost. Say so, ask the researcher to start from the paper folder, and stop. Do not pick another place yourself.
-- `FAILED`: show the error and ask where to put it.
+- `FAILED`: correct a mistyped path and run it again; otherwise show the error and ask where to put it.
+- `NOT IGNORED BY GIT` (printed besides `WORKSPACE`): the `.gitignore` that was already there lets this research into the paper's commits. Tell the researcher, and leave the file as it is unless they ask.
 
 To publish one project on purpose, the researcher can run `git add -f` on its folder.
 
 ### Resume one
 
+Give the path as the researcher typed it, with a leading `~` written out in full. A relative path counts from the start folder.
+
 ```bash
-W="<WORKSPACE>"; SKILL="<SKILL_ROOT>"
+W='<WORKSPACE>'; START='<START_FOLDER>'; SKILL='<SKILL_ROOT>'
 (
+  case "$W" in /*) ;; *) W="${START%/}/$W" ;; esac
   p="$(cd "$W" 2>/dev/null && pwd -P)" || { echo "NOT FOUND: $W"; exit 1; }
   R="$p"
   until [ "$p" = / ]; do
     [ "$p" -ef "$SKILL" ] && { echo "REFUSED: $W is inside the skill folder $SKILL"; exit 1; }
     p="$(dirname "$p")"
   done
-  echo "WORKSPACE: $R"
+  [ -f "$R/state.json" ] && echo "WORKSPACE: $R" || echo "NOT A WORKSPACE: $R has no state.json"
 )
 ```
 
 - `WORKSPACE: <path>`: use this path for the rest of the run, then follow `SKILL.md → Resume Protocol`.
 - `REFUSED`: updating the skill empties that folder. Write nothing there. Ask the researcher to move the workspace to the paper's `Exploration/` and resume it from there.
-- `NOT FOUND`: list the `Project_*` folders under the start folder's `Exploration/` and ask which one is meant.
+- `NOT FOUND` or `NOT A WORKSPACE`: run `ls` on the start folder's `Exploration/` and on `~/Desktop/Exploration/`, show the `Project_*` folders and ask which one is meant.
 
 ## Workspace Layout
 

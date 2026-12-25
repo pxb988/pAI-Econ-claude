@@ -4,32 +4,24 @@
 它的退出码、日志和是否写出 PDF 按真实 TeX 的几种失败方式设定。
 """
 
-import os
 import re
 import shutil
 import tempfile
 import unittest
 from pathlib import Path
 
-import installed_skill
 from test_entry import read
-from test_start_workspace import SHELLS, run
+from test_start_workspace import SHELLS, command, run
 
 COMPLETION = "references/completion.md"
 GOOD = r"\documentclass{article}\begin{document}Hello~\ref{a}\section{B}\label{a}\end{document}"
-
-
-def compile_command() -> str:
-    found = [b for b in re.findall(r"^ *```bash\n(.*?)^ *```", read(COMPLETION), re.S | re.M) if "pdflatex" in b]
-    assert len(found) == 1, found
-    return found[0]
 
 
 class Compile(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.start = Path(temp.name).resolve() / "my paper"
+        self.start = Path(temp.name).resolve() / "my $5 paper"
         self.outputs = self.start / "Exploration/Project_001_Test/outputs"
         self.outputs.mkdir(parents=True)
         (self.outputs / "manuscript.tex").write_text(GOOD, encoding="utf-8")
@@ -37,9 +29,12 @@ class Compile(unittest.TestCase):
         self.bin = Path(temp.name) / "bin"
         self.bin.mkdir()
 
-    def compile(self, shell: str, fake: str = None) -> str:
-        script = compile_command()
-        if fake is not None:
+    def compile(self, shell: str, fake: str = None, installed: bool = True) -> str:
+        """fake 是替身 pdflatex 的脚本；不给就用本机的，installed=False 表示没有安装。"""
+        script = command(COMPLETION, "## Completion")
+        if not installed:
+            script = 'PATH="/usr/bin:/bin"\n' + script
+        elif fake is not None:
             program = self.bin / "pdflatex"
             program.write_text("#!/bin/sh\n" + fake, encoding="utf-8")
             program.chmod(0o755)
@@ -68,18 +63,18 @@ class Compile(unittest.TestCase):
             "日志里有错误，退出码却是 0": "echo '! Undefined control sequence.' > manuscript.log; echo new > manuscript.pdf",
             "带着错误写出了 PDF": "echo '! Undefined control sequence.' > manuscript.log; echo new > manuscript.pdf; exit 1",
             "没有留下日志": "rm -f manuscript.log; exit 1",
-            "没有安装": None,
         }.items():
             for shell in SHELLS:
                 with self.subTest(case, shell=shell):
                     self.pdf.write_text("旧 PDF", encoding="utf-8")
                     (self.outputs / "manuscript.log").write_text("上次的日志\n", encoding="utf-8")
-                    if fake is None:
-                        script = f'PATH="{self.start}:/usr/bin:/bin"\n' + compile_command()
-                        last = run(script, shell, self.start, self.start, WORKSPACE=self.outputs.parent).strip().splitlines()[-1]
-                    else:
-                        last = self.compile(shell, fake)
-                    self.assertRegex(last, "^PDF FAILED")
+                    self.assertRegex(self.compile(shell, fake), "^PDF FAILED")
+
+    def test_a_missing_pdflatex_is_a_failure(self):
+        for shell in SHELLS:
+            with self.subTest(shell):
+                self.pdf.write_text("旧 PDF", encoding="utf-8")
+                self.assertRegex(self.compile(shell, installed=False), "^PDF FAILED")
 
     def test_a_fresh_pdf_right_after_an_old_one_counts(self):
         # 替身瞬间完成，新旧 PDF 只差几毫秒。
@@ -104,6 +99,7 @@ class Order(unittest.TestCase):
         step = re.search(r"^   f\. .*?(?=^\d+\. )", read(COMPLETION), re.S | re.M)[0]
         self.assertIn('"pdf_generation": "failed"', step)
         self.assertRegex(step, r"(?i)leave `finished` at `false`")
+        self.assertRegex(step, r"step 4 only after .*`PDF OK`")
 
     def test_the_field_description_agrees(self):
         line = re.search(r"^- `finished` .*", read("references/state-fields.md"), re.M)[0]

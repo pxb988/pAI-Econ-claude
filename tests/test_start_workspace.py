@@ -31,12 +31,12 @@ def command(name: str, heading: str) -> str:
 def run(script: str, shell: str, cwd: Path, home: Path, **values) -> str:
     """填好 <占位符> 后运行，返回标准输出。"""
     for key, value in values.items():
-        script = script.replace(f"<{key}>", str(value))
+        script = script.replace(f"<{key}>", str(value).replace("'", "'\\''"))  # 按说明转义单引号
     left = re.findall(r"<[A-Za-z_]+>", script)
     if left:
         raise AssertionError(f"还有没填的占位符：{left}")
     env = {**installed_skill.shared().env, "HOME": str(home)}
-    return subprocess.run([shell, "-c", script], cwd=cwd, env=env, capture_output=True, text=True, timeout=60).stdout
+    return subprocess.run([shell, "-c", script], cwd=cwd, env=env, capture_output=True, text=True, timeout=20).stdout
 
 
 def each_shell(test):
@@ -72,7 +72,7 @@ class Workspace(unittest.TestCase):
         self.assertTrue(match, f"没有建出工作区：{output!r}")
         return Path(match[1])
 
-    def folders(self):
+    def outside_skill(self):
         """skill 本体之外的全部文件夹和文件。"""
         return {p for p in self.home.rglob("*") if not p.is_relative_to(self.skill)}
 
@@ -108,12 +108,37 @@ class Create(Workspace):
         self.assertEqual(made, self.home / "Desktop/Exploration/Project_005_SignalGame")
         self.assertEqual(list(locked.iterdir()), [])
 
+    @each_shell
+    def test_an_exploration_folder_that_cannot_be_entered_also_falls_back(self, shell):
+        closed = self.paper / "Exploration"
+        closed.mkdir()
+        self.addCleanup(closed.chmod, 0o755)
+        for mode in (0o000, 0o600):
+            closed.chmod(mode)
+            made = self.created(self.create(shell, self.paper))
+            self.assertEqual(made.parent, self.home / "Desktop/Exploration")
+
+    @each_shell
+    def test_special_characters_in_the_path_are_taken_literally(self, shell):
+        start = self.home / 'cost $5 `touch oops` "draft" it\'s 论文'
+        start.mkdir()
+        made = self.created(self.create(shell, start))
+        self.assertEqual(made, start / "Exploration/Project_001_SignalGame")
+        self.assertEqual({p.name for p in self.home.iterdir()}, {"my paper", "Desktop", start.name})
+
+    @each_shell
+    def test_a_wrong_path_is_an_error_not_a_new_folder(self, shell):
+        before = self.outside_skill()
+        for start, skill in ((self.home / "typo", self.skill), (self.paper, self.home / "typo")):
+            self.assertRegex(self.create(shell, start, skill=skill), r"^FAILED")
+        self.assertEqual(self.outside_skill(), before)
+
 
 class NeverInsideTheSkill(Workspace):
     def assert_refused(self, output: str, before):
         self.assertIn("REFUSED", output)
         self.assertNotIn("WORKSPACE:", output)
-        self.assertEqual(self.folders(), before)
+        self.assertEqual(self.outside_skill(), before)
         self.assertFalse((self.skill / "Exploration").exists())
 
     @each_shell
@@ -123,7 +148,7 @@ class NeverInsideTheSkill(Workspace):
         elsewhere = self.home / "other"
         elsewhere.mkdir()
         (elsewhere / "Exploration").symlink_to(self.skill / "assets")
-        before = self.folders()
+        before = self.outside_skill()
         for start in (self.skill, self.skill / "references", by_link, elsewhere):
             self.assert_refused(self.create(shell, start), before)
 
@@ -135,7 +160,7 @@ class NeverInsideTheSkill(Workspace):
         self.addCleanup(locked.chmod, 0o755)
         (self.home / "Desktop").rmdir()
         (self.home / "Desktop").symlink_to(self.skill)
-        before = self.folders()
+        before = self.outside_skill()
         self.assert_refused(self.create(shell, locked), before)
 
     @each_shell
@@ -144,23 +169,29 @@ class NeverInsideTheSkill(Workspace):
         inside.mkdir(parents=True)
         outside = self.paper / "Exploration/Project_001_Good"
         outside.mkdir(parents=True)
+        (outside / "state.json").write_text("{}", encoding="utf-8")
         link = self.paper / "Exploration/Project_002_Link"
         link.symlink_to(inside)
         script = command(LAYOUT, "### Resume one")
 
         def check(shell, workspace):
-            return run(script, shell, self.home, self.home, SKILL_ROOT=self.skill, WORKSPACE=workspace)
+            return run(script, shell, self.home, self.home,
+                       START_FOLDER=self.paper, SKILL_ROOT=self.skill, WORKSPACE=workspace).strip()
 
         self.assertIn("REFUSED", check(shell, inside))
         self.assertIn("REFUSED", check(shell, link))
         self.assertIn("NOT FOUND", check(shell, self.paper / "Exploration/Project_404_None"))
-        self.assertEqual(check(shell, outside).strip(), f"WORKSPACE: {outside}")
+        # 相对路径从启动文件夹算起，不看当前所在的文件夹。
+        for written in (outside, "Exploration/Project_001_Good"):
+            self.assertEqual(check(shell, written), f"WORKSPACE: {outside}")
+        for not_one in ("", "Exploration"):
+            self.assertRegex(check(shell, not_one), "^NOT A WORKSPACE")
 
     @each_shell
     def test_the_skill_folder_itself_may_be_a_link(self, shell):
         link = self.home / "linked-skill"
         link.symlink_to(self.skill)
-        before = self.folders()
+        before = self.outside_skill()
         self.assert_refused(self.create(shell, self.skill, skill=link), before)
 
 
@@ -181,6 +212,11 @@ class StartFolder(Workspace):
     def test_a_folder_above_the_paper_is_not(self, shell):
         for start in (self.home, Path("/")):
             self.assertEqual(self.check(shell, start), "NOT PROTECTED")
+
+    @each_shell
+    def test_it_looks_for_the_script_itself_like_the_hook_does(self, shell):
+        (self.skill / "scripts/hooks/protect-files.sh").unlink()
+        self.assertEqual(self.check(shell, self.paper), "NOT PROTECTED")
 
     def test_what_the_researcher_is_told(self):
         text = section(read(LAYOUT), "### Check the start folder")
@@ -203,6 +239,15 @@ class StaysOutOfThePaperRepository(Workspace):
         (made / "outputs/research_intake.md").write_text("未公开的想法\n", encoding="utf-8")
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "?? .gitignore\n")
         self.assertEqual((self.paper / ".gitignore").read_text(encoding="utf-8"), ".claude/\n")
+
+    @each_shell
+    def test_a_warning_when_the_existing_ignore_file_lets_the_research_through(self, shell):
+        self.git("init", "-q")
+        self.assertNotIn("NOT IGNORED BY GIT", self.create(shell, self.paper))
+        (self.paper / "Exploration/.gitignore").write_text("outputs/*.pdf\n", encoding="utf-8")
+        output = self.create(shell, self.paper)
+        self.created(output)
+        self.assertIn("NOT IGNORED BY GIT", output)
 
     @each_shell
     def test_an_existing_ignore_file_is_left_alone(self, shell):

@@ -74,7 +74,7 @@ Labelling the assumptions a proposition cites is not the same as establishing th
 
 **Step 1c — Initialize `verification_record.json`.**
 
-Copy `assets/templates/verification_record.json` into the workspace, fill in `workspace`, and `skill_version` and `skill_commit` from `assets/version.json`, and create one entry per labelled statement, including SUPPORTING, EXTENSION, LEMMA and COROLLARY. Each entry carries `proposition_id`, `claim_text` (verbatim), `claim_text_sha256`, `role`, `tier` (T1 for every statement, T2 for CORE), `depends_on`, `source_files`, the `assumptions` ledger from Step 1b, and `proof_status: "NOT VERIFIED"`.
+Copy `assets/templates/verification_record.json` into the workspace, fill in `skill_version` and `skill_commit` from `assets/version.json`, and create one entry per labelled statement, including SUPPORTING, EXTENSION, LEMMA and COROLLARY. Each entry carries `proposition_id`, `claim_text` (verbatim), `claim_text_sha256`, `role`, `tier` (T1 for every statement, T2 for CORE), `depends_on`, `source_files`, the `assumptions` ledger from Step 1b, and `proof_status: "NOT VERIFIED"`.
 
 Every claim starts at `NOT VERIFIED`. This stage proposes claims and assigns no verification status. See `references/prompts/verification-record.md`.
 

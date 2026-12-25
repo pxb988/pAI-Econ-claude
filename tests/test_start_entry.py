@@ -6,7 +6,7 @@
 import re
 import unittest
 
-from test_entry import front, read, section
+from test_entry import documents, front, read, section
 
 
 class ModeRouting(unittest.TestCase):
@@ -68,8 +68,12 @@ class Location(unittest.TestCase):
         self.assertLess(first.index(self.POINTER), first.index("`state.json`"))
 
     def test_nothing_is_placed_in_a_repository_root(self):
-        for name in ("SKILL.md", "references/workspace-layout.md", "references/state-fields.md"):
-            self.assertNotRegex(read(name), r"(?i)repo(sitory)? root", name)
+        for name, text in documents():
+            self.assertNotRegex(text, r"(?i)repo(sitory)? root", name)
+
+    def test_numbering_is_left_to_the_given_command(self):
+        text = section(read("references/standing-rules.md"), "## Project Structure")
+        self.assertIn("`references/workspace-layout.md → Create it`", text)
 
 
 if __name__ == "__main__":

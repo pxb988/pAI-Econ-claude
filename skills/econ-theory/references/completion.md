@@ -125,10 +125,10 @@ For each, please choose:
 
       Fix TYPO-LEVEL and LOW errors directly and back-propagate the fixes to `manuscript_skeleton.md`, `candidate_propositions.md`, and `proof_sketches.md`. A SUBSTANTIVE error (wrong sign or content under re-derivation, proof that fails to establish its claim) is a gate FAIL: apply the standard gate-failure protocol (`references/gate-rules.md → Quality Gate Logic`) and do NOT compile. Write the verdict to `gates/gate-06-math-review.md`, log it in `logs/stage-log.md`, and record `gate_results.gate_6` in `state.json`. Compile only on PASS or PASS WITH CORRECTIONS.
 
-   d. **Compile** with pdflatex (twice for cross-references). Run this as written, so that the PDF lands in the workspace's `outputs/`:
+   d. **Compile** with pdflatex (twice for cross-references). Run this as written (a `'` inside the path becomes `'\''`), so that the PDF lands in the workspace's `outputs/`:
    ```bash
    (
-     cd "<WORKSPACE>/outputs" || { echo "PDF FAILED (no outputs folder)"; exit 1; }
+     cd '<WORKSPACE>/outputs' || { echo "PDF FAILED (no outputs folder)"; exit 1; }
      mark="$(mktemp)"
      pdflatex -interaction=nonstopmode manuscript.tex > /dev/null
      pdflatex -interaction=nonstopmode manuscript.tex > /dev/null; code=$?
@@ -142,7 +142,7 @@ For each, please choose:
 
    e. `PDF OK` is the only sign of success; an existing `manuscript.pdf` may be left over from an earlier run. Record `"pdf_generation": "success"` in `state.json`.
 
-   f. Otherwise, record `"pdf_generation": "failed"` in `state.json`, print the error lines from the `.log` file, and note what the researcher must fix manually. Leave `finished` at `false` and stop here. Go on to step 4 after a later compile prints `PDF OK`, or if the researcher accepts finishing without a PDF.
+   f. Otherwise, record `"pdf_generation": "failed"` in `state.json`, print the error lines from the `.log` file, and note what the researcher must fix manually. Leave `finished` at `false` and stop here. Go on to step 4 only after a later compile prints `PDF OK`.
 
 4. Print completion summary:
 

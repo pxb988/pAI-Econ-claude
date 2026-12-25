@@ -112,6 +112,7 @@ Final PDFs for theoretical framework papers follow these key rules:
 ## Project Structure
 
 - All projects live under `Exploration/Project_NNN_<ModelAbbrev>/`
-- Number new projects by scanning `Exploration/` with Bash `find`, not Glob
-  (Glob has returned false negatives on this repo)
+- Create and number new projects with the command in
+  `references/workspace-layout.md → Create it`; do not count them with Glob, which has
+  returned false negatives
 - Pipeline skill: `theoretical-economics-claude-skill` — see `SKILL.md`
