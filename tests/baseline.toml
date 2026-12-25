@@ -1,0 +1,12 @@
+# 内容比对的基线：最近一次合并进来的原作者提交。合并新版本后更新这里。
+commit = "3ee548b214095510715094a6376d9364641069fb"
+
+# 原位置 = 新位置（相对 skill 根目录）。以 / 结尾的是整个目录。
+[moves]
+"SKILL.md" = "SKILL.md"
+"LICENSE" = "LICENSE"
+"prompts/" = "references/prompts/"
+"model_library/" = "references/model_library/"
+"templates/" = "assets/templates/"
+"lean_verification/" = "scripts/lean_verification/"
+".claude/hooks/" = "scripts/hooks/"

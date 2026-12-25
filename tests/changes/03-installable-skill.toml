@@ -1,0 +1,62 @@
+# 任务 03 的有意改动：入口的名称、专用字段和 skill 根目录说明。
+# 格式见 AGENTS.md 的“有意改动清单”。
+
+[[change]]
+file = "SKILL.md"
+reason = "skill 改名为 econ-theory，与安装后的文件夹同名"
+before = '''
+name: theoretical-economics-claude-skill
+'''
+after = '''
+name: econ-theory
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "user-invocable 的默认值就是允许手动启动，去掉；改为只能手动启动，并接上两个 hook。两个匹配规则都挂两个脚本，是给后续扩展留好接线；目前 protect-files.sh 只识别编辑工具，guard-lean.sh 只识别终端命令"
+before = '''
+user-invocable: true
+---
+'''
+after = """
+disable-model-invocation: true
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write"
+      hooks:
+        - type: command
+          command: 'bash "$HOME/.claude/skills/econ-theory/scripts/hooks/protect-files.sh"'
+          timeout: 5
+        - type: command
+          command: 'bash "$HOME/.claude/skills/econ-theory/scripts/hooks/guard-lean.sh"'
+          timeout: 5
+    - matcher: "Bash"
+      hooks:
+        - type: command
+          command: 'bash "$HOME/.claude/skills/econ-theory/scripts/hooks/protect-files.sh"'
+          timeout: 5
+        - type: command
+          command: 'bash "$HOME/.claude/skills/econ-theory/scripts/hooks/guard-lean.sh"'
+          timeout: 5
+---
+"""
+
+[[change]]
+file = "SKILL.md"
+reason = "Claude Code 只在入口里替换 skill 目录变量，参考资料里的路径和命令以这里给出的位置为准"
+before = '''
+see `## Mode Routing` below and `references/prompts/mode-empirical-companion.md`.
+
+'''
+after = '''
+see `## Mode Routing` below and `references/prompts/mode-empirical-companion.md`.
+
+## Skill Root
+
+This skill is installed at: `${CLAUDE_SKILL_DIR}`
+
+- Every `references/…`, `assets/…` and `scripts/…` path, here and in the files this skill points to, is relative to that directory.
+- `<SKILL_ROOT>` in a command stands for that directory. Substitute the actual path before running the command.
+- Workspace paths (`Exploration/…`, `outputs/…`, `verification/…`, `gates/…`, `logs/…`) are never relative to it.
+
+'''
