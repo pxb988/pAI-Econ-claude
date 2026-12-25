@@ -35,7 +35,7 @@ If invoked with no argument and no `--task` file, or with only a mode name, ask 
 
 [[change]]
 file = "SKILL.md"
-reason = "模式判断改为规格的四条顺序：续做优先；full 是普通英文词；像是打错的模式名要问；其余当作研究想法"
+reason = "模式判断改为规格的四条顺序：续做优先；full 是普通英文词；像是打错的模式名要问，写成空格或不带引号的错拼也问（维护者 2026-12-26 同意）；其余当作研究想法"
 before = '''
 **Resolution order:**
 
@@ -49,7 +49,7 @@ after = '''
 
 1. `--resume <workspace>`: read `mode` back from that workspace's `state.json` and ignore any mode token in the argument. A state file with no `mode` key is `theory-development`.
 2. The first word is a known mode name (an accepted spelling or legacy alias below): use that mode. `full` is also an ordinary English word, so it is a mode name only when followed by quoted text, `--task`, or nothing.
-3. The first word is not a known mode name, is not quoted and does not start with `--`, but quoted text or `--task` comes right after it: a mistyped mode name. Treat it as an **Unrecognized mode value** (below).
+3. The first word is not a known mode name, is not quoted and does not start with `--`, but quoted text or `--task` comes right after it; or, with or without quotes, the opening words resemble `empirical-companion` or `theory-development` (misspelled, or a space for the hyphen): a mistyped mode name. Treat it as an **Unrecognized mode value** (below).
 4. Anything else is the research input. Use the mode in its `mode:` line, if that is the first non-empty line, e.g. `mode: empirical-companion`. Otherwise: `theory-development`.
 '''
 

@@ -208,7 +208,7 @@ The pipeline runs in one of two modes. **Resolve the mode before Stage 0** and r
 
 1. `--resume <workspace>`: read `mode` back from that workspace's `state.json` and ignore any mode token in the argument. A state file with no `mode` key is `theory-development`.
 2. The first word is a known mode name (an accepted spelling or legacy alias below): use that mode. `full` is also an ordinary English word, so it is a mode name only when followed by quoted text, `--task`, or nothing.
-3. The first word is not a known mode name, is not quoted and does not start with `--`, but quoted text or `--task` comes right after it: a mistyped mode name. Treat it as an **Unrecognized mode value** (below).
+3. The first word is not a known mode name, is not quoted and does not start with `--`, but quoted text or `--task` comes right after it; or, with or without quotes, the opening words resemble `empirical-companion` or `theory-development` (misspelled, or a space for the hyphen): a mistyped mode name. Treat it as an **Unrecognized mode value** (below).
 4. Anything else is the research input. Use the mode in its `mode:` line, if that is the first non-empty line, e.g. `mode: empirical-companion`. Otherwise: `theory-development`.
 
 **Accepted spellings:** hyphen and underscore are equivalent (`empirical-companion` = `empirical_companion`). For the default mode: `theory-development`, `theory_development`, `full`.

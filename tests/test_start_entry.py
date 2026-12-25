@@ -36,6 +36,12 @@ class ModeRouting(unittest.TestCase):
             self.assertIn(condition, rule)
         self.assertIn("**Unrecognized mode value**", rule)
 
+    def test_3_also_covers_a_space_for_the_hyphen_and_an_unquoted_misspelling(self):
+        rule = self.rules[2]
+        for words in ("resemble `empirical-companion` or `theory-development`", "misspelled",
+                      "a space for the hyphen", "with or without quotes"):
+            self.assertIn(words, rule)
+
     def test_4_everything_else_is_the_idea(self):
         rule = self.rules[3]
         self.assertIn("research input", rule)
