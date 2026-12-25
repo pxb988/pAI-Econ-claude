@@ -202,7 +202,7 @@ Hard requirements:
 8. Record Python and major package versions (in the report and as a comment header in `run_simulation.py`).
 9. Map every implemented equation explicitly to its source artifact (docstring: "Implements Eq. (N) of model_primitives.md §M"). A docstring is a pointer for the reviewer; it is never evidence that the code matches the artifact, and Gate 4b will not accept it as such. A docstring must never state a mathematical equivalence as though it were a definition: "constrained in V1 means the V0 cap would bind" is a conjecture wearing the clothes of a comment, and in this pipeline it was false.
 10. Explicit, stable input/output paths (relative to `numerical_code/`); scripts rerunnable from a documented directory. **No script may contain an absolute path outside the workspace.** A path into a session scratchpad, a personal environment, or a machine-specific directory makes the results unreproducible, and it is a Gate 4b N2 FAIL rather than a warning. Declare dependencies in `outputs/numerical_code/requirements.txt`.
-11. Simulation code must never overwrite human-authored files or any earlier pipeline artifact. This is also enforced by `scripts/hooks/protect-files.sh`.
+11. Simulation code must never overwrite human-authored files or any earlier pipeline artifact. `scripts/hooks/protect-files.sh` cannot see what a running script writes, so the code itself must guarantee this.
 
 ## §5 — User-Selectable Simulation Types
 

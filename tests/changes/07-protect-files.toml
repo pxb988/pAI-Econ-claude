@@ -12,3 +12,9 @@ reason = "第一、二条规则的判断和提示文字"
 [[new_file]]
 file = "scripts/hooks/shell_commands.py"
 reason = "从终端命令里找出执行的程序和写入的文件，供两个保护脚本共用（guard-lean.sh 之后也会用它）"
+
+[[change]]
+file = "references/prompts/07b-numerical-simulation.md"
+reason = "原文说模拟代码覆盖文件也会被 hook 拦住，实际上 hook 看不到程序内部的写入；维护者确认改正"
+before = "This is also enforced by `scripts/hooks/protect-files.sh`."
+after = "`scripts/hooks/protect-files.sh` cannot see what a running script writes, so the code itself must guarantee this."
