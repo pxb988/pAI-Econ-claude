@@ -96,7 +96,7 @@ Procedure:
 
 **PASS:** All 5 checks are PASS or NOT APPLICABLE; at most 1 WARNING.
 
-**CONDITIONAL PASS (proceed with caveat):** 2 or more WARNINGs but no FAILs. Append a `⚠️ CAVEAT:` block to `canonical_model_match.md` documenting the warnings. Proceed to Stage 4.
+**CONDITIONAL PASS (proceed with caveat):** 2 or more WARNINGs but no FAILs. Append a `⚠️ CAVEAT:` block to `canonical_model_match.md` documenting the warnings. Proceed to Gate 2c; Stage 4 follows only after Gate 2c.
 
 **FAIL:** Any single check is FAIL.
 
@@ -124,4 +124,4 @@ Write `gates/gate-02b-canonical-fit.md` with:
 - Check-by-check results (verdict + one-line reason for each of the 5 checks)
 - Overall gate verdict (PASS / CONDITIONAL PASS / FAIL)
 - If FAIL: failure report with recommended action
-- If PASS: one-sentence confirmation that Stage 4 may proceed with the recommended baseline
+- If PASS: one-sentence confirmation that Gate 2c may proceed with the recommended baseline; Stage 4 follows only after Gate 2c

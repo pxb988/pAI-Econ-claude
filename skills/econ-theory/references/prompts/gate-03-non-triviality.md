@@ -192,3 +192,7 @@ Add to the gate output:
 **Restated-intuition check:** [any CORE proposition that only symbolizes the verbal
 mechanism, or "none"]
 ```
+
+**Next step.** In this mode, after a PASS or CONDITIONAL PASS run Gate EC
+(`references/prompts/gate-ec-empirical-alignment.md`) first, then proceed to HiL-5. This
+replaces "Proceed to HiL-5" in the recommended action above.

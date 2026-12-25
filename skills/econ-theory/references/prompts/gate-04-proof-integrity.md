@@ -214,8 +214,8 @@ Write the gate result to `gates/gate-04-proof-integrity.md`:
 [List WARNINGs with specific recommendations]
 
 **Recommended action:**
-[If PASS: "Proceed to Stage 8."]
-[If CONDITIONAL PASS: "Proceed to Stage 8; the following proof steps require attention before formalization: [list]."]
+[If PASS: "Proceed to HiL-7a, then HiL-N1, then Stage 8."]
+[If CONDITIONAL PASS: "Proceed to HiL-7a, then HiL-N1, then Stage 8; the following proof steps require attention before formalization: [list]."]
 [If FAIL: "Return to Stage 6 (Proposition Generator) to revise the proposition statement, or provide a corrected proof strategy. Specific issue: [description]."]
 ```
 

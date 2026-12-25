@@ -1,0 +1,50 @@
+# 任务 05 追加：闸门 2b、3、4 通过后的下一步，与入口的阶段总表一致。合并原作者更新时，先看他是否已自行改正。
+# 格式见 AGENTS.md 的“有意改动清单”。
+
+[[change]]
+file = "references/prompts/gate-02b-canonical-fit.md"
+reason = "闸门 2b 之后还有闸门 2c，原文直接进阶段 4；维护者 2026-12-25 同意"
+before = '''
+documenting the warnings. Proceed to Stage 4.'''
+after = '''
+documenting the warnings. Proceed to Gate 2c; Stage 4 follows only after Gate 2c.'''
+
+[[change]]
+file = "references/prompts/gate-02b-canonical-fit.md"
+reason = "闸门 2b 之后还有闸门 2c，原文直接进阶段 4；维护者 2026-12-25 同意"
+before = '''
+- If PASS: one-sentence confirmation that Stage 4 may proceed with the recommended baseline'''
+after = '''
+- If PASS: one-sentence confirmation that Gate 2c may proceed with the recommended baseline; Stage 4 follows only after Gate 2c'''
+
+[[change]]
+file = "references/prompts/gate-03-non-triviality.md"
+reason = "实证配套模式下，闸门 3 之后先过 Gate EC 再到 HiL-5，原文没有提；默认模式不变；维护者 2026-12-25 同意"
+before = '''
+mechanism, or "none"]
+```
+'''
+after = '''
+mechanism, or "none"]
+```
+
+**Next step.** In this mode, after a PASS or CONDITIONAL PASS run Gate EC
+(`references/prompts/gate-ec-empirical-alignment.md`) first, then proceed to HiL-5. This
+replaces "Proceed to HiL-5" in the recommended action above.
+'''
+
+[[change]]
+file = "references/prompts/gate-04-proof-integrity.md"
+reason = "闸门 4 之后先问要不要做 Lean 验证（HiL-7a），再问要不要做数值模拟（HiL-N1），原文直接进阶段 8；维护者 2026-12-25 同意"
+before = '''
+[If PASS: "Proceed to Stage 8."]'''
+after = '''
+[If PASS: "Proceed to HiL-7a, then HiL-N1, then Stage 8."]'''
+
+[[change]]
+file = "references/prompts/gate-04-proof-integrity.md"
+reason = "闸门 4 之后先问要不要做 Lean 验证（HiL-7a），再问要不要做数值模拟（HiL-N1），原文直接进阶段 8；维护者 2026-12-25 同意"
+before = '''
+"Proceed to Stage 8; the following'''
+after = '''
+"Proceed to HiL-7a, then HiL-N1, then Stage 8; the following'''
