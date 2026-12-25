@@ -18,7 +18,7 @@
 | `Exploration/`、`examples/`、`legacy/`、`figures/`、`README*.md`、`CHANGELOG.md`、`THEORETICAL_ECON_MIGRATION_PLAN.md`、`docs/` 下的其余文件 | 原作者的示例和文档，保持原文 | 否 |
 
 - `SKILL.md` 只能出现在 `skills/econ-theory/`。根目录一旦有 `SKILL.md`，npx 会把整个仓库装进去。
-- 更新会清空并替换 Skill 本体，所以研究工作区、Lean 设置和缓存都要放在它之外。Lean 设置 `lean_env.json` 和它的缓存目前仍在本体内，重装会丢；移出之前，用环境变量 `PAI_ECON_LEAN_PROJECT` 指定 Mathlib 位置。
+- 更新会清空并替换 Skill 本体，所以研究工作区、Lean 设置和缓存都要放在它之外。Lean 设置和缓存在 `~/.config/econ-theory/`；设了 `XDG_CONFIG_HOME` 时以它代替 `~/.config`。
 - 原作者文档里的旧命令（`/mode`、`/theoretical-economics-claude-skill`）、旧路径和对根目录 `settings.json` 的说明，在本 fork 里都已失效，以 `skills/econ-theory/SKILL.md` 为准。
 
 原位置与新位置：
