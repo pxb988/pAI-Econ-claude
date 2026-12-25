@@ -9,12 +9,15 @@ ENVIRONMENT_UNAVAILABLE and the proof loop does not start.
 Discovery order (first hit wins), so that no personal path is required:
 
   1. ``PAI_ECON_LEAN_PROJECT`` environment variable.
-  2. ``scripts/lean_verification/lean_env.json`` in the repository (git-ignored).
+  2. ``~/.config/econ-theory/lean_env.json`` (under ``$XDG_CONFIG_HOME`` if set).
   3. Candidate scan of common locations for a Lake project with a built Mathlib.
 
 A "provider project" is any existing Lake project that already has Mathlib
 downloaded and compiled. We read its ``LEAN_PATH`` and its toolchain, and we
 never write to it.
+
+The settings file and the cache live in the user's configuration folder, never
+inside the skill: updating the skill replaces its whole directory.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -34,6 +38,14 @@ REPO_ROOT = LEAN_VERIFICATION_DIR.parent
 
 CONFIG_FILENAME = "lean_env.json"
 CACHE_FILENAME = "lean_env_cache.json"
+
+
+def config_dir() -> Path:
+    """Per-user folder for the settings file and the probe cache."""
+    base = os.environ.get("XDG_CONFIG_HOME", "")
+    root = Path(base) if os.path.isabs(base) else Path.home() / ".config"
+    return root / "econ-theory"
+
 
 PROBE_TIMEOUT_SECONDS = 180
 
@@ -121,16 +133,19 @@ def _looks_like_built_provider(path: Path) -> bool:
 
 
 def _read_config() -> Optional[Dict[str, object]]:
-    cfg_path = LEAN_VERIFICATION_DIR / CONFIG_FILENAME
+    cfg_path = config_dir() / CONFIG_FILENAME
     if not cfg_path.is_file():
         return None
     try:
         with cfg_path.open("r", encoding="utf-8") as fh:
-            return json.load(fh)
+            cfg = json.load(fh)
+        if not isinstance(cfg, dict):
+            raise ValueError("expected a JSON object")
+        return cfg
     except (OSError, ValueError) as exc:
         raise EnvironmentUnavailable(
             "lean_env.json is present but could not be parsed",
-            detail=str(exc),
+            detail="{}: {}".format(cfg_path, exc),
             remedy="Fix the JSON, or delete the file to fall back to auto-discovery.",
         )
 
@@ -147,7 +162,7 @@ def discover_provider_project() -> Path:
                 remedy=(
                     "Point it at a directory containing lean-toolchain and "
                     ".lake/packages/mathlib/.lake/build/lib/lean, or unset it to "
-                    "use scripts/lean_verification/lean_env.json."
+                    "use {}.".format(config_dir() / CONFIG_FILENAME)
                 ),
             )
         return candidate.resolve()
@@ -171,11 +186,13 @@ def discover_provider_project() -> Path:
 
     raise EnvironmentUnavailable(
         "no Lake project with a built Mathlib was found",
-        detail="Searched PAI_ECON_LEAN_PROJECT, scripts/lean_verification/lean_env.json, and common locations.",
-        remedy=(
-            "Create scripts/lean_verification/lean_env.json from lean_env.example.json and set "
-            "provider_project to a Lake project where `lake exe cache get` has completed."
+        detail="Searched PAI_ECON_LEAN_PROJECT, {}, and common locations.".format(
+            config_dir() / CONFIG_FILENAME
         ),
+        remedy=(
+            "Create {} from lean_env.example.json and set provider_project to a Lake "
+            "project where `lake exe cache get` has completed."
+        ).format(config_dir() / CONFIG_FILENAME),
     )
 
 
@@ -189,6 +206,19 @@ def _run(cmd: List[str], cwd: Path, timeout: int) -> subprocess.CompletedProcess
         encoding="utf-8",
         errors="replace",
     )
+
+
+def _find_lake() -> Optional[str]:
+    """Locate lake on PATH, else in elan's own bin folder.
+
+    A shell whose profile elan never edited has no lake on PATH although Lean
+    is installed and usable.
+    """
+    folders = os.environ.get("PATH", os.defpath).split(os.pathsep)
+    if os.environ.get("ELAN_HOME"):
+        folders.append(str(Path(os.environ["ELAN_HOME"]) / "bin"))
+    folders.append(str(Path.home() / ".elan" / "bin"))
+    return shutil.which("lake", path=os.pathsep.join(f for f in folders if f))
 
 
 def _toolchain_lean_binary(provider: Path, toolchain: str) -> Optional[Path]:
@@ -212,6 +242,8 @@ def _toolchain_lean_binary(provider: Path, toolchain: str) -> Optional[Path]:
         if direct.is_file():
             return direct
         if root.is_dir():
+            if re.search(r"---v\d", mangled):
+                continue  # An exact release is pinned; another one cannot read its oleans.
             for child in sorted(root.iterdir()):
                 if child.is_dir() and (child / "bin" / exe).is_file():
                     # Fall back to a prefix match on the mangled name.
@@ -227,30 +259,6 @@ def probe_environment(force: bool = False) -> Dict[str, object]:
     ``mathlib_rev`` and ``provider_project``. Raises EnvironmentUnavailable
     with a remedy on any failure.
     """
-    cache_path = LEAN_VERIFICATION_DIR / CACHE_FILENAME
-    if not force and cache_path.is_file():
-        try:
-            with cache_path.open("r", encoding="utf-8") as fh:
-                cached = json.load(fh)
-            lean_bin = Path(cached["lean_binary"])
-            # A cache entry is only valid while it still describes the provider
-            # the caller is asking for. If PAI_ECON_LEAN_PROJECT now names a
-            # different project, honour the variable and re-probe rather than
-            # silently verifying against the previous machine's Mathlib.
-            override = os.environ.get("PAI_ECON_LEAN_PROJECT")
-            stale = False
-            if override:
-                try:
-                    stale = _win_path(Path(override).expanduser()) != cached.get(
-                        "provider_project"
-                    )
-                except OSError:
-                    stale = True
-            if lean_bin.is_file() and not stale:
-                return cached
-        except (OSError, ValueError, KeyError):
-            pass  # Fall through to a fresh probe.
-
     provider = discover_provider_project()
 
     toolchain_file = provider / "lean-toolchain"
@@ -263,14 +271,66 @@ def probe_environment(force: bool = False) -> Dict[str, object]:
             remedy="Check read permissions on {}".format(toolchain_file),
         )
 
-    lake_exe = "lake.exe" if os.name == "nt" else "lake"
+    lake_exe = _find_lake()
+    if lake_exe is None:
+        raise EnvironmentUnavailable(
+            "the `lake` executable was not found",
+            detail="Looked on PATH, in $ELAN_HOME/bin and in ~/.elan/bin.",
+            remedy="Install elan (https://github.com/leanprover/elan), which supplies lake.",
+        )
+    lean_binary = _toolchain_lean_binary(provider, toolchain)
+    if lean_binary is None:
+        raise EnvironmentUnavailable(
+            "no lean executable found for toolchain {}".format(toolchain),
+            detail="Looked under ELAN_HOME/toolchains and ~/.elan/toolchains.",
+            remedy="Run `elan toolchain install {}`.".format(toolchain),
+        )
+
+    mathlib_rev = None
+    manifest = provider / "lake-manifest.json"
+    if manifest.is_file():
+        try:
+            with manifest.open("r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            for pkg in data.get("packages", []):
+                if pkg.get("name") == "mathlib":
+                    mathlib_rev = pkg.get("rev")
+                    break
+        except (OSError, ValueError):
+            mathlib_rev = None
+
+    # Everything cheap has been resolved afresh above, so the cache only saves
+    # starting lake and lean. It holds while it still describes this provider,
+    # this toolchain and this Mathlib; any change to the variable, the settings
+    # file or the project itself misses here and is probed again.
+    current = {
+        "status": "AVAILABLE",
+        "provider_project": _win_path(provider),
+        "toolchain": toolchain,
+        "lean_binary": _win_path(lean_binary),
+        "mathlib_rev": mathlib_rev,
+    }
+    cache_path = config_dir() / CACHE_FILENAME
+    if not force:
+        try:
+            with cache_path.open("r", encoding="utf-8") as fh:
+                cached = json.load(fh)
+            if cached["lean_path"] and all(cached[k] == v for k, v in current.items()):
+                return cached
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # Fall through to a fresh probe.
+    try:
+        cache_path.unlink()  # If this probe fails, nothing older may answer for it.
+    except OSError:
+        pass
+
     try:
         proc = _run([lake_exe, "env", "printenv", "LEAN_PATH"], provider, PROBE_TIMEOUT_SECONDS)
-    except FileNotFoundError:
+    except OSError as exc:
         raise EnvironmentUnavailable(
-            "the `lake` executable is not on PATH",
-            detail="Lean is installed through elan, which places lake on PATH.",
-            remedy="Install elan (https://github.com/leanprover/elan) and reopen the shell.",
+            "the `lake` executable could not be started",
+            detail="{}: {}".format(type(exc).__name__, exc),
+            remedy="Check {}.".format(lake_exe),
         )
     except subprocess.TimeoutExpired:
         raise EnvironmentUnavailable(
@@ -296,36 +356,7 @@ def probe_environment(force: bool = False) -> Dict[str, object]:
             remedy="Add Mathlib to that project's lakefile and run `lake exe cache get`.",
         )
 
-    lean_binary = _toolchain_lean_binary(provider, toolchain)
-    if lean_binary is None:
-        raise EnvironmentUnavailable(
-            "no lean executable found for toolchain {}".format(toolchain),
-            detail="Looked under ELAN_HOME/toolchains and ~/.elan/toolchains.",
-            remedy="Run `elan toolchain install {}`.".format(toolchain),
-        )
-
-    mathlib_rev = None
-    manifest = provider / "lake-manifest.json"
-    if manifest.is_file():
-        try:
-            with manifest.open("r", encoding="utf-8") as fh:
-                data = json.load(fh)
-            for pkg in data.get("packages", []):
-                if pkg.get("name") == "mathlib":
-                    mathlib_rev = pkg.get("rev")
-                    break
-        except (OSError, ValueError):
-            mathlib_rev = None
-
-    result = {
-        "status": "AVAILABLE",
-        "provider_project": _win_path(provider),
-        "toolchain": toolchain,
-        "lean_binary": _win_path(lean_binary),
-        "lean_path": lean_path_raw,
-        "lean_path_separator": separator,
-        "mathlib_rev": mathlib_rev,
-    }
+    result = dict(current, lean_path=lean_path_raw, lean_path_separator=separator)
 
     # Confirm the resolved binary actually runs and reports the expected version.
     try:
@@ -353,6 +384,7 @@ def probe_environment(force: bool = False) -> Dict[str, object]:
         )
 
     try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
         with cache_path.open("w", encoding="utf-8") as fh:
             json.dump(result, fh, indent=2)
             fh.write("\n")
@@ -371,6 +403,15 @@ def build_lean_path(env: Dict[str, object], extra_dirs: List[Path]) -> str:
 
 
 def main(argv: List[str]) -> int:
+    if "--provider" in argv:
+        # For the hooks: the Mathlib project the runner would use from this
+        # folder, resolved by the same code and without starting lake or lean.
+        try:
+            print(_win_path(discover_provider_project()))
+        except EnvironmentUnavailable as exc:
+            print(exc.reason, file=sys.stderr)
+            return 3
+        return 0
     force = "--force" in argv
     try:
         env = probe_environment(force=force)

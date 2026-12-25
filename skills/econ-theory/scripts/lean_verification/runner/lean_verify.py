@@ -10,6 +10,7 @@ Commands
   env-check                 Probe the Lean + Mathlib environment and report.
   init      --workspace W   Create the Lean scaffold from the templates.
   lock      --workspace W   Record the statement lock after human approval.
+  unlock    --workspace W   Lift the lock once the researcher agrees to a revision.
   attempt   --workspace W   One budgeted proof attempt (compiles Proofs.lean).
   audit     --workspace W   Independent verification: lock, types, axioms, scan.
   skip      --workspace W   Record NOT_ATTEMPTED when the researcher declines.
@@ -63,6 +64,7 @@ from econlean_lock import (  # noqa: E402
     create_lock,
     extract_statement_names,
     load_lock,
+    release_lock,
     verify_lock,
 )
 from econlean_runner import compile_file  # noqa: E402
@@ -113,18 +115,51 @@ def _write_status(workspace: Path, status: Dict[str, object]) -> Path:
     return path
 
 
+# Statuses that say Lean accepted the proof. Each describes one statement and
+# one proof, and stops being true as soon as either may have changed.
+PROOF_PASSED = ("VERIFIED", "FORMALIZATION_REVIEW_REQUIRED")
+
+
+def _withdraw_passed_status(workspace: Path, event: str) -> None:
+    """Replace a recorded pass with INCOMPLETE. Only `audit` can restore it.
+
+    Downstream stages read the status file, not this command's output, so an
+    old VERIFIED left in place would vouch for a statement it never covered.
+    """
+    path = _state_dir(workspace) / "lean_verification_status.json"
+    try:
+        previous = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if previous.get("status") not in PROOF_PASSED:
+        return
+    _write_status(workspace, {
+        "schema_version": "1.0",
+        "status": "INCOMPLETE",
+        "reason": "the earlier {} predates: {}. Run `lean_verify.py audit` for a "
+                  "current verdict.".format(previous["status"], event),
+        "claim_ids": previous.get("claim_ids", []),
+        "withdrawn": {
+            "status": previous["status"],
+            "audited_at": previous.get("audited_at"),
+            "at": _now(),
+            "event": event,
+        },
+    })
+
+
 def _emit(payload: Dict[str, object], exit_code: int) -> int:
     print(json.dumps(payload, indent=2, ensure_ascii=False))
     return exit_code
 
 
-def _env_or_report() -> Dict[str, object]:
+def _env_or_report(force: bool = False) -> Dict[str, object]:
     """Resolve the environment, or exit with ENVIRONMENT_UNAVAILABLE.
 
     Environment problems must never start a proof repair loop, so this raises
     out of the command rather than returning something the caller might retry.
     """
-    return probe_environment()
+    return probe_environment(force=force)
 
 
 # ---------------------------------------------------------------------------
@@ -133,7 +168,7 @@ def _env_or_report() -> Dict[str, object]:
 
 def cmd_env_check(args) -> int:
     try:
-        env = _env_or_report()
+        env = _env_or_report(force=args.force)
     except EnvironmentUnavailable as exc:
         payload = exc.to_dict()
         payload["remediation_note"] = (
@@ -148,6 +183,9 @@ def cmd_env_check(args) -> int:
 
 def cmd_init(args) -> int:
     workspace = Path(args.workspace).resolve()
+    refusal = _refuse_late_limits(workspace, args)
+    if refusal:
+        return _emit(refusal, 2)
     lean_root = _lean_root(workspace)
     econ = lean_root / "EconLean"
     econ.mkdir(parents=True, exist_ok=True)
@@ -203,8 +241,65 @@ def _limits_from_args(args) -> Dict[str, int]:
     return limits
 
 
+def _refuse_late_limits(workspace: Path, args) -> Optional[Dict[str, object]]:
+    """An error when a limit is given that would silently not take effect.
+
+    Limits are fixed when the budget file is created. Approving a formalization
+    is not approving more budget, so later changes go through `--extend`.
+    """
+    given = _limits_from_args(args)
+    if not given or not (_state_dir(workspace) / "lean_budget.json").is_file():
+        return None
+    in_force = Budget.load_or_create(workspace).limits
+    ignored = {k: v for k, v in given.items() if v != in_force.get(k)}
+    if not ignored:
+        return None
+    return {
+        "status": "ERROR",
+        "detail": (
+            "this workspace already has a budget, so these limits would not take "
+            "effect. Change them with `budget --extend --authorized-by ...`, or "
+            "repeat the command without them. Nothing was changed."
+        ),
+        "not_applied": ignored,
+        "limits_in_force": {k: in_force.get(k) for k in ignored},
+    }
+
+
+def cmd_unlock(args) -> int:
+    """Lift the statement lock after the researcher agrees to revise it."""
+    workspace = Path(args.workspace).resolve()
+    if load_lock(workspace) is None:
+        return _emit({"status": "ERROR", "detail": "no statement lock to lift"}, 4)
+
+    _withdraw_passed_status(workspace, "statement unlocked for revision")
+    release_lock(workspace, args.approved_by, args.response)
+    # What follows is the researcher revising and approving, which the stage
+    # clock does not count.
+    Budget.load_or_create(workspace).pause_step_clock()
+    _log_attempt(workspace, {
+        "at": _now(), "event": "UNLOCK",
+        "approved_by": args.approved_by, "response": args.response,
+    })
+    return _emit(
+        {
+            "status": "UNLOCKED",
+            "next_step": (
+                "Revise the proposition at Stage 5 / Stage 6, then the Lean "
+                "statement. Redo outputs/formalization_audit.md, present "
+                "FORMALIZATION APPROVAL, and run `lean_verify.py lock` with the "
+                "new answer. No attempt is possible before that."
+            ),
+        },
+        0,
+    )
+
+
 def cmd_lock(args) -> int:
     workspace = Path(args.workspace).resolve()
+    refusal = _refuse_late_limits(workspace, args)
+    if refusal:
+        return _emit(refusal, 2)
     lean_root = _lean_root(workspace)
     try:
         env = _env_or_report()
@@ -237,6 +332,7 @@ def cmd_lock(args) -> int:
         "approved_axioms": args.approve_axiom or [],
         "scope_note": args.scope_note,
     }
+    _withdraw_passed_status(workspace, "statement locked again")
     try:
         lock = create_lock(
             workspace=workspace,
@@ -334,6 +430,7 @@ def cmd_attempt(args) -> int:
 
     lock = load_lock(workspace)
     if lock is None:
+        _withdraw_passed_status(workspace, "statement lock is gone")
         return _emit(
             {
                 "status": "FORMALIZATION_REVIEW_REQUIRED",
@@ -353,6 +450,7 @@ def cmd_attempt(args) -> int:
     # found here means the definitions moved while the search was running.
     pre_lock = verify_lock(workspace, _lean_root(workspace))
     if pre_lock["verdict"] == "STATEMENT_LOCK_VIOLATION":
+        _withdraw_passed_status(workspace, "locked statement changed")
         budget.pause_step_clock()
         return _emit(
             {
@@ -393,6 +491,7 @@ def cmd_attempt(args) -> int:
         })
         return _emit(payload, 6)
 
+    _withdraw_passed_status(workspace, "new attempt {}".format(auth["attempt_id"]))
     timeout = float(auth["lean_timeout_seconds"])
     results = _compile_chain(workspace, env, timeout, include_audit=False)
 
@@ -669,7 +768,7 @@ def cmd_budget(args) -> int:
     workspace = Path(args.workspace).resolve()
     budget = Budget.load_or_create(workspace)
     if args.extend:
-        if not args.authorized_by:
+        if not (args.authorized_by or "").strip():
             return _emit(
                 {
                     "status": "ERROR",
@@ -684,7 +783,14 @@ def cmd_budget(args) -> int:
         if not limits:
             return _emit({"status": "ERROR", "detail": "no limits given to extend"}, 2)
         budget.set_limits(limits, args.authorized_by, args.reason or "not stated")
-        return _emit({"status": "EXTENDED", "budget": budget.snapshot()}, 0)
+        return _emit(
+            {
+                "status": "EXTENDED",
+                "still_exhausted": budget.still_exhausted(),
+                "budget": budget.snapshot(),
+            },
+            0,
+        )
     return _emit({"status": "OK", "budget": budget.snapshot()}, 0)
 
 
@@ -713,7 +819,7 @@ def _refresh_vscode_integration(workspace: Path, env=None) -> Dict[str, object]:
     """
     try:
         return generate_vscode_integration(workspace, env=env)
-    except (EnvironmentUnavailable, VSCodeGenerationError, OSError) as exc:
+    except Exception as exc:  # noqa: BLE001 -- whatever fails, the verdict stands
         return {"status": "SKIPPED", "reason": "{}: {}".format(type(exc).__name__, exc)}
 
 
@@ -731,6 +837,13 @@ def cmd_vscode(args) -> int:
 
 
 # ---------------------------------------------------------------------------
+
+def _nonblank(text: str) -> str:
+    """An approval needs a name and an answer; blank ones record nothing."""
+    if not text.strip():
+        raise argparse.ArgumentTypeError("must not be blank")
+    return text
+
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="lean_verify.py", description=__doc__)
@@ -755,14 +868,24 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("lock", help="record the statement lock after human approval")
     sp.add_argument("--workspace", required=True)
-    sp.add_argument("--approved-by", required=True, help="who approved, e.g. 'human:Chen Zhu'")
-    sp.add_argument("--response", required=True, help="the researcher's verbatim answer")
+    sp.add_argument("--approved-by", required=True, type=_nonblank,
+                    help="who approved, e.g. 'human:Chen Zhu'")
+    sp.add_argument("--response", required=True, type=_nonblank,
+                    help="the researcher's verbatim answer")
     sp.add_argument("--claim-id", action="append", help="pipeline claim ID, repeatable")
     sp.add_argument("--audit-path", default="outputs/formalization_audit.md")
     sp.add_argument("--approve-axiom", action="append", help="extra axiom the researcher approved")
     sp.add_argument("--scope-note", default="", help="what the formalization does and does not cover")
     add_budget_flags(sp)
     sp.set_defaults(func=cmd_lock)
+
+    sp = sub.add_parser("unlock", help="lift the lock after the researcher agrees to a revision")
+    sp.add_argument("--workspace", required=True)
+    sp.add_argument("--approved-by", required=True, type=_nonblank,
+                    help="who agreed to the revision, e.g. 'human:<name>'")
+    sp.add_argument("--response", required=True, type=_nonblank,
+                    help="the researcher's verbatim answer")
+    sp.set_defaults(func=cmd_unlock)
 
     sp = sub.add_parser("attempt", help="one budgeted proof attempt")
     sp.add_argument("--workspace", required=True)

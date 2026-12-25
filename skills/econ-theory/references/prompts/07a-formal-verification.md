@@ -317,6 +317,10 @@ python "<SKILL_ROOT>/scripts/lean_verification/runner/lean_verify.py" budget --w
   --max-attempts-per-claim 8 --authorized-by "human:<name>" --reason "<why>"
 ```
 
+Raise the limit that ran out: `--max-attempts-per-claim` for `ATTEMPTS_EXHAUSTED`,
+`--max-identical-errors` for `NO_PROGRESS`, `--step-budget` for
+`STEP_TIME_EXHAUSTED`. Attempts already made stay counted.
+
 ---
 
 ## 5. Stage 7a.4 — Independent verification
@@ -359,7 +363,8 @@ verdict and not only `VERIFIED` — a failed integrity check is when the InfoVie
 is most useful. It is never fatal: if it cannot be written, `audit` reports
 `"vscode": {"status": "SKIPPED", "reason": ...}` and the verdict is unaffected.
 
-Tell the researcher the command `audit` printed under `vscode.open_command`:
+**Windows only.** Tell the researcher the command `audit` printed under
+`vscode.open_command`; on macOS it does not run, so do not offer it:
 
 ```bash
 powershell -ExecutionPolicy Bypass -File <workspace>/lean_proofs/open_in_vscode.ps1
@@ -430,6 +435,28 @@ Generation), revise the proposition there, re-run the formalization audit, and
 take a fresh approval. A claim revised this way is a **new claim** at
 `NOT VERIFIED` per `references/prompts/verification-record.md` transition rule 6.
 
+**Lifting the lock.** The locked files cannot be edited while the lock stands. Ask
+the researcher whether to revise the proposition, and only after they agree, record
+their answer verbatim:
+
+```bash
+python "<SKILL_ROOT>/scripts/lean_verification/runner/lean_verify.py" unlock \
+  --workspace Exploration/Project_NNN_<Abbrev> \
+  --approved-by "human:<name>" \
+  --response "<their verbatim answer>"
+```
+
+Never unlock because a proof is hard, to look for a statement that is easier to
+prove, or on your own judgment. Agreeing to a revision is not approving the revised
+statement: after unlocking, no attempt is possible until the new formalization has
+passed FORMALIZATION APPROVAL (§3) and `lock` has recorded that answer. Unlocking
+does not reset the budget. A revised claim with a new ID counts as a second claim, so
+the researcher must also extend `--max-claims`.
+
+**What happens to an earlier verdict.** Unlocking, locking again, or starting a new
+attempt turns a recorded `VERIFIED` or `FORMALIZATION_REVIEW_REQUIRED` into
+`INCOMPLETE` at once. Only a new `audit` can restore it.
+
 ---
 
 ## 7. Status vocabulary
@@ -467,10 +494,11 @@ novel, or the model has empirical content. Say so wherever the status appears.
 │   └── .vscode/{settings,tasks,extensions}.json
 │       └── lean_env.generated.json         # machine-specific paths, git-ignored
 ├── verification/lean/
-│   ├── statement_lock.json
+│   ├── statement_lock.json                 # exists exactly while the statement is locked
+│   ├── statement_lock_released.json        # only between unlock and the next lock
 │   ├── lean_budget.json
 │   ├── lean_verification_status.json       # machine-readable; downstream reads THIS
-│   └── lean_proof_search_log.jsonl         # append-only, one line per attempt
+│   └── lean_proof_search_log.jsonl         # append-only: attempts, audits, unlocks
 └── outputs/
     ├── formalization_audit.md
     └── lean_verification_report.md

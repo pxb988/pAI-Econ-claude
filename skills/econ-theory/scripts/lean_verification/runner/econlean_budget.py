@@ -48,6 +48,14 @@ TERMINAL_REASONS = {
     "RESTART_REFUSED",
 }
 
+# Why a claim's search ends: the counter, the limit it ran into, and the flag that
+# raises it. Raising that limit, and only that one, reopens the search.
+CLAIM_LIMITS = {
+    "ATTEMPTS_EXHAUSTED": ("attempts", "max_attempts_per_claim", "--max-attempts-per-claim"),
+    "NO_PROGRESS": (
+        "consecutive_identical", "max_consecutive_identical_errors", "--max-identical-errors"),
+}
+
 
 class BudgetExhausted(Exception):
     """Raised when a budget check refuses to authorize further work."""
@@ -164,14 +172,51 @@ class Budget:
                 "authorized_by": authorized_by,
                 "reason": reason,
                 "applied": applied,
+                "reopened": self._reopen(),
             }
         )
-        # An explicit extension clears a prior termination so the researcher's
-        # decision takes effect; it does not erase the record of it.
-        if self.data.get("terminated"):
-            self.data["terminated"] = False
-            self.data["termination_reason"] = None
         self.save()
+
+    def _reopen(self) -> Dict[str, str]:
+        """Clear each termination whose own limit now leaves room.
+
+        An explicit extension clears a prior termination so the researcher's
+        decision takes effect; it does not erase the record of it, which is
+        returned here for the ledger. Every counter keeps its history.
+        """
+        reopened = {}
+        if self.data.get("terminated") and not self._step_time_spent():
+            reopened["(step)"] = self.data["termination_reason"]
+            self.data["terminated"], self.data["termination_reason"] = False, None
+        for claim_id, claim in self.data["claims"].items():
+            reason = claim.get("termination_reason")
+            if reason in CLAIM_LIMITS and reason not in self._spent(claim):
+                reopened[claim_id] = reason
+                claim["terminated"], claim["termination_reason"] = False, None
+        return reopened
+
+    def _step_time_spent(self) -> bool:
+        return self.step_seconds_used() >= float(self.limits["step_total_budget_seconds"])
+
+    def _spent(self, claim: Dict[str, object]) -> List[str]:
+        """The reasons this claim's next attempt would be refused."""
+        return [
+            reason for reason, (counter, limit, _) in CLAIM_LIMITS.items()
+            if int(claim[counter]) >= int(self.limits[limit])
+        ]
+
+    def still_exhausted(self) -> Dict[str, str]:
+        """Every limit that still blocks an attempt, and the flag that raises it."""
+        blocked = {
+            claim_id: "; ".join(
+                "{}: raise {}".format(reason, CLAIM_LIMITS[reason][2]) for reason in self._spent(claim)
+            )
+            for claim_id, claim in self.data["claims"].items()
+            if self._spent(claim)
+        }
+        if self._step_time_spent():
+            blocked["(step)"] = "STEP_TIME_EXHAUSTED: raise --step-budget"
+        return blocked
 
     # ---- the step clock ----------------------------------------------
 
@@ -263,7 +308,10 @@ class Budget:
         if claim.get("terminated"):
             raise BudgetExhausted(
                 claim.get("termination_reason") or "CLAIM_TERMINATED",
-                "This claim's search already ended.",
+                "This claim's search already ended. Only a researcher's extension "
+                "of the limit that ran out reopens it: {}.".format(
+                    self.still_exhausted().get(claim_id)
+                ),
             )
 
         max_attempts = int(self.limits["max_attempts_per_claim"])

@@ -48,9 +48,6 @@ manuscript.log
 reliability_audit/
 
 # Lean formal verification (Stage 7a).
-# Local environment configuration and the probe cache are machine-specific.
-skills/econ-theory/scripts/lean_verification/lean_env.json
-skills/econ-theory/scripts/lean_verification/lean_env_cache.json
 # Compiled Lean artifacts. The .lean sources and the JSON evidence are kept;
 # oleans are large, machine-specific, and reproducible from the sources.
 lean_proofs/build/

@@ -1,0 +1,1097 @@
+# 任务 08 的有意改动：Lean 工具的设置位置、次数、命题锁和状态。
+# 格式见 AGENTS.md 的“有意改动清单”。
+
+[[change]]
+file = "references/prompts/07a-formal-verification.md"
+reason = "说明追加哪一项才能继续"
+before = '''
+  --max-attempts-per-claim 8 --authorized-by "human:<name>" --reason "<why>"
+```
+
+'''
+after = '''
+  --max-attempts-per-claim 8 --authorized-by "human:<name>" --reason "<why>"
+```
+
+Raise the limit that ran out: `--max-attempts-per-claim` for `ATTEMPTS_EXHAUSTED`,
+`--max-identical-errors` for `NO_PROGRESS`, `--step-budget` for
+`STEP_TIME_EXHAUSTED`. Attempts already made stay counted.
+
+'''
+
+[[change]]
+file = "references/prompts/07a-formal-verification.md"
+reason = "VS Code 启动脚本只适用于 Windows；生成失败不影响审计结论"
+before = '''
+Tell the researcher the command `audit` printed under `vscode.open_command`:
+'''
+after = '''
+**Windows only.** Tell the researcher the command `audit` printed under
+`vscode.open_command`; on macOS it does not run, so do not offer it:
+'''
+
+[[change]]
+file = "references/prompts/07a-formal-verification.md"
+reason = "说明何时、如何解除锁定，以及旧状态何时作废"
+before = '''
+`NOT VERIFIED` per `references/prompts/verification-record.md` transition rule 6.
+
+'''
+after = '''
+`NOT VERIFIED` per `references/prompts/verification-record.md` transition rule 6.
+
+**Lifting the lock.** The locked files cannot be edited while the lock stands. Ask
+the researcher whether to revise the proposition, and only after they agree, record
+their answer verbatim:
+
+```bash
+python "<SKILL_ROOT>/scripts/lean_verification/runner/lean_verify.py" unlock \
+  --workspace Exploration/Project_NNN_<Abbrev> \
+  --approved-by "human:<name>" \
+  --response "<their verbatim answer>"
+```
+
+Never unlock because a proof is hard, to look for a statement that is easier to
+prove, or on your own judgment. Agreeing to a revision is not approving the revised
+statement: after unlocking, no attempt is possible until the new formalization has
+passed FORMALIZATION APPROVAL (§3) and `lock` has recorded that answer. Unlocking
+does not reset the budget. A revised claim with a new ID counts as a second claim, so
+the researcher must also extend `--max-claims`.
+
+**What happens to an earlier verdict.** Unlocking, locking again, or starting a new
+attempt turns a recorded `VERIFIED` or `FORMALIZATION_REVIEW_REQUIRED` into
+`INCOMPLETE` at once. Only a new `audit` can restore it.
+
+'''
+
+[[change]]
+file = "references/prompts/07a-formal-verification.md"
+reason = "补上解除锁定时产生的文件"
+before = '''
+│   ├── statement_lock.json
+│   ├── lean_budget.json
+│   ├── lean_verification_status.json       # machine-readable; downstream reads THIS
+│   └── lean_proof_search_log.jsonl         # append-only, one line per attempt
+'''
+after = '''
+│   ├── statement_lock.json                 # exists exactly while the statement is locked
+│   ├── statement_lock_released.json        # only between unlock and the next lock
+│   ├── lean_budget.json
+│   ├── lean_verification_status.json       # machine-readable; downstream reads THIS
+│   └── lean_proof_search_log.jsonl         # append-only: attempts, audits, unlocks
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "CLAUDE.md 不随 skill 分发，改指安装后存在的规则全文"
+before = '''
+The pipeline's recurring failure mode, documented in `CLAUDE.md`, is a claim
+'''
+after = '''
+The pipeline's recurring failure mode, documented in `references/standing-rules.md`, is a claim
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "PATH 里没有 lake 时再查 elan 的目录，不再误报不可用"
+before = '''
+- [elan](https://github.com/leanprover/elan) on `PATH` (supplies `lean` and `lake`)
+'''
+after = '''
+- [elan](https://github.com/leanprover/elan) (supplies `lean` and `lake`), on
+  `PATH`, in `$ELAN_HOME` or in `~/.elan`
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+**2. Config file** — copy `lean_env.example.json` to `lean_env.json`
+(git-ignored) and set:
+'''
+after = '''
+**2. Config file** — `~/.config/econ-theory/lean_env.json`, or
+`$XDG_CONFIG_HOME/econ-theory/lean_env.json` where that variable is set. Copy the
+example and set `provider_project`:
+
+```bash
+S="${XDG_CONFIG_HOME:-$HOME/.config}/econ-theory"
+mkdir -p "$S"
+cp -n "<SKILL_ROOT>/scripts/lean_verification/lean_env.example.json" "$S/lean_env.json"
+```
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失；写明缓存何时失效"
+before = '''
+`scripts/lean_verification/provider/`.
+
+'''
+after = '''
+`scripts/lean_verification/provider/`.
+
+The settings file, and the probe cache `lean_env_cache.json` beside it, live
+outside the skill because updating the skill replaces its whole directory; for
+the same reason do not build a Mathlib project inside it. The cache is ignored as
+soon as the variable, the settings file, the project's toolchain or its Mathlib
+revision changes. `env-check --force` probes again regardless.
+
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "实测 new . math 会被这个版本拒绝，改用 init . math；它会自动下载预编译文件；占用改为实测值"
+before = '''
+elan toolchain install leanprover/lean4:v4.37.0-rc2
+mkdir mathlib-project && cd mathlib-project
+lake +leanprover/lean4:v4.37.0-rc2 new . math
+lake exe cache get      # downloads the prebuilt Mathlib; do not compile it yourself
+lake build
+```
+
+Expect roughly 5–8 GB. `lake exe cache get` is the step that matters: compiling
+Mathlib from source takes hours.
+'''
+after = '''
+export PATH="$HOME/.elan/bin:$PATH"   # this shell only
+elan toolchain install leanprover/lean4:v4.37.0-rc2
+mkdir mathlib-project && cd mathlib-project
+lake +leanprover/lean4:v4.37.0-rc2 init . math   # also downloads the prebuilt Mathlib
+lake build
+```
+
+Expect roughly 11 GB, toolchain included. If the download of the prebuilt files was
+interrupted, run `lake exe cache get` before `lake build`: compiling Mathlib from
+source takes hours.
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "新增解除锁定的命令，带批准人和原话，旧锁留作历史"
+before = '''
+python $R audit   --workspace $W                     # independent verification
+'''
+after = '''
+python $R audit   --workspace $W                     # independent verification
+python $R unlock  --workspace $W --approved-by "human:Name" --response "<their words>"  # only to revise the statement
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "次数文件建好后，init 和 lock 传入的不同上限不再悄悄忽略，改为明确报错；批准命题表述不等于批准加次数"
+before = '''
+Set at `init`/`lock`, or raise later with an authorization on the record:
+'''
+after = '''
+Set at `init`, which creates the budget. Once it exists, `init` and `lock` refuse
+a limit that differs from the one in force (exit code `2`, nothing changed).
+Raise it later with an authorization on the record:
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "批准追加后，因该项额度用尽而停下的命题可以继续；历史次数和停下的原因都留在记录里"
+before = '''
+researcher's decision and is recorded as theirs.
+'''
+after = '''
+researcher's decision and is recorded as theirs. Attempts already made stay
+counted. A search that stopped continues only if the limit it ran out of was
+raised: `ATTEMPTS_EXHAUSTED` needs `--max-attempts-per-claim`, `NO_PROGRESS` needs
+`--max-identical-errors`, `STEP_TIME_EXHAUSTED` needs `--step-budget`. The command
+lists what is still stopped under `still_exhausted`.
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "重新锁定、解除锁定或开始新尝试后，旧的通过状态立即变为 INCOMPLETE，只有新的审计能恢复"
+before = '''
+or the model has empirical content.
+'''
+after = '''
+or the model has empirical content.
+
+A recorded pass (`VERIFIED` or `FORMALIZATION_REVIEW_REQUIRED`) becomes
+`INCOMPLETE` as soon as the statement is locked again or unlocked, or a new attempt
+begins. Only a new `audit` restores it.
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+├── lean_env.example.json         # copy to lean_env.json (git-ignored)
+'''
+after = '''
+├── lean_env.example.json         # copy to ~/.config/econ-theory/lean_env.json
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "VS Code 启动脚本只适用于 Windows；生成失败不影响审计结论"
+before = '''
+## Opening a verified workspace in VS Code
+'''
+after = '''
+## Opening a verified workspace in VS Code
+
+**Windows only.** The launcher is a PowerShell script. On macOS `audit` still
+writes these files, and they do not affect the verdict.
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失；PATH 里没有 lake 时再查 elan 的目录，不再误报不可用"
+before = '''
+| `ENVIRONMENT_UNAVAILABLE: no Lake project with a built Mathlib` | set `PAI_ECON_LEAN_PROJECT`, or create `lean_env.json`. Read the `remedy` field |
+| `the lake executable is not on PATH` | install elan and reopen the shell |
+'''
+after = '''
+| `ENVIRONMENT_UNAVAILABLE: no Lake project with a built Mathlib` | set `PAI_ECON_LEAN_PROJECT`, or create `~/.config/econ-theory/lean_env.json`. Read the `remedy` field |
+| `the lake executable was not found` | install elan. `PATH`, `$ELAN_HOME/bin` and `~/.elan/bin` were searched |
+'''
+
+[[change]]
+file = "scripts/lean_verification/README.md"
+reason = "新增解除锁定的命令，带批准人和原话，旧锁留作历史"
+before = '''
+| `STATEMENT LOCK VIOLATION` after a legitimate revision | correct behaviour. Revise at Stage 5/6, re-audit, take a fresh approval, re-lock |
+'''
+after = '''
+| `STATEMENT LOCK VIOLATION` after a legitimate revision | correct behaviour. Once the researcher agrees to the revision: `unlock`, revise at Stage 5/6, re-audit, take a fresh approval, re-lock |
+'''
+
+[[change]]
+file = "scripts/lean_verification/lean_env.example.json"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+    "Copy this file to lean_env.json (git-ignored) and set provider_project.",
+'''
+after = '''
+    "Copy this file to ~/.config/econ-theory/lean_env.json (outside the skill, so",
+    "an update keeps it) and set provider_project.",
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+  2. ``scripts/lean_verification/lean_env.json`` in the repository (git-ignored).
+'''
+after = '''
+  2. ``~/.config/econ-theory/lean_env.json`` (under ``$XDG_CONFIG_HOME`` if set).
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+never write to it.
+'''
+after = '''
+never write to it.
+
+The settings file and the cache live in the user's configuration folder, never
+inside the skill: updating the skill replaces its whole directory.
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "PATH 里没有 lake 时再查 elan 的目录，不再误报不可用"
+before = '''
+import re
+'''
+after = '''
+import re
+import shutil
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+CACHE_FILENAME = "lean_env_cache.json"
+'''
+after = '''
+CACHE_FILENAME = "lean_env_cache.json"
+
+
+def config_dir() -> Path:
+    """Per-user folder for the settings file and the probe cache."""
+    base = os.environ.get("XDG_CONFIG_HOME", "")
+    root = Path(base) if os.path.isabs(base) else Path.home() / ".config"
+    return root / "econ-theory"
+
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+    cfg_path = LEAN_VERIFICATION_DIR / CONFIG_FILENAME
+'''
+after = '''
+    cfg_path = config_dir() / CONFIG_FILENAME
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失；内容不是对象时报告不可用，不崩溃"
+before = '''
+            return json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise EnvironmentUnavailable(
+            "lean_env.json is present but could not be parsed",
+            detail=str(exc),
+'''
+after = '''
+            cfg = json.load(fh)
+        if not isinstance(cfg, dict):
+            raise ValueError("expected a JSON object")
+        return cfg
+    except (OSError, ValueError) as exc:
+        raise EnvironmentUnavailable(
+            "lean_env.json is present but could not be parsed",
+            detail="{}: {}".format(cfg_path, exc),
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+                    "use scripts/lean_verification/lean_env.json."
+'''
+after = '''
+                    "use {}.".format(config_dir() / CONFIG_FILENAME)
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+        detail="Searched PAI_ECON_LEAN_PROJECT, scripts/lean_verification/lean_env.json, and common locations.",
+        remedy=(
+            "Create scripts/lean_verification/lean_env.json from lean_env.example.json and set "
+            "provider_project to a Lake project where `lake exe cache get` has completed."
+        ),
+'''
+after = '''
+        detail="Searched PAI_ECON_LEAN_PROJECT, {}, and common locations.".format(
+            config_dir() / CONFIG_FILENAME
+        ),
+        remedy=(
+            "Create {} from lean_env.example.json and set provider_project to a Lake "
+            "project where `lake exe cache get` has completed."
+        ).format(config_dir() / CONFIG_FILENAME),
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "PATH 里没有 lake 时再查 elan 的目录，不再误报不可用"
+before = '''
+        errors="replace",
+    )
+'''
+after = '''
+        errors="replace",
+    )
+
+
+def _find_lake() -> Optional[str]:
+    """Locate lake on PATH, else in elan's own bin folder.
+
+    A shell whose profile elan never edited has no lake on PATH although Lean
+    is installed and usable.
+    """
+    folders = os.environ.get("PATH", os.defpath).split(os.pathsep)
+    if os.environ.get("ELAN_HOME"):
+        folders.append(str(Path(os.environ["ELAN_HOME"]) / "bin"))
+    folders.append(str(Path.home() / ".elan" / "bin"))
+    return shutil.which("lake", path=os.pathsep.join(f for f in folders if f))
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "项目固定的 Lean 版本没装时报告不可用，不再拿别的版本顶替"
+before = '''
+        if root.is_dir():
+'''
+after = '''
+        if root.is_dir():
+            if re.search(r"---v\d", mangled):
+                continue  # An exact release is pinned; another one cannot read its oleans.
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "缓存只在位置、工具链和 Mathlib 版本都没变时才用；每次先重新核对，首次检查与有缓存时结论一致"
+before = '''
+    cache_path = LEAN_VERIFICATION_DIR / CACHE_FILENAME
+    if not force and cache_path.is_file():
+        try:
+            with cache_path.open("r", encoding="utf-8") as fh:
+                cached = json.load(fh)
+            lean_bin = Path(cached["lean_binary"])
+            # A cache entry is only valid while it still describes the provider
+            # the caller is asking for. If PAI_ECON_LEAN_PROJECT now names a
+            # different project, honour the variable and re-probe rather than
+            # silently verifying against the previous machine's Mathlib.
+            override = os.environ.get("PAI_ECON_LEAN_PROJECT")
+            stale = False
+            if override:
+                try:
+                    stale = _win_path(Path(override).expanduser()) != cached.get(
+                        "provider_project"
+                    )
+                except OSError:
+                    stale = True
+            if lean_bin.is_file() and not stale:
+                return cached
+        except (OSError, ValueError, KeyError):
+            pass  # Fall through to a fresh probe.
+
+'''
+after = '''
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "PATH 里没有 lake 时再查 elan 的目录，不再误报不可用；缓存只在位置、工具链和 Mathlib 版本都没变时才用；每次先重新核对，首次检查与有缓存时结论一致"
+before = '''
+    lake_exe = "lake.exe" if os.name == "nt" else "lake"
+    try:
+        proc = _run([lake_exe, "env", "printenv", "LEAN_PATH"], provider, PROBE_TIMEOUT_SECONDS)
+    except FileNotFoundError:
+        raise EnvironmentUnavailable(
+            "the `lake` executable is not on PATH",
+            detail="Lean is installed through elan, which places lake on PATH.",
+            remedy="Install elan (https://github.com/leanprover/elan) and reopen the shell.",
+'''
+after = '''
+    lake_exe = _find_lake()
+    if lake_exe is None:
+        raise EnvironmentUnavailable(
+            "the `lake` executable was not found",
+            detail="Looked on PATH, in $ELAN_HOME/bin and in ~/.elan/bin.",
+            remedy="Install elan (https://github.com/leanprover/elan), which supplies lake.",
+        )
+    lean_binary = _toolchain_lean_binary(provider, toolchain)
+    if lean_binary is None:
+        raise EnvironmentUnavailable(
+            "no lean executable found for toolchain {}".format(toolchain),
+            detail="Looked under ELAN_HOME/toolchains and ~/.elan/toolchains.",
+            remedy="Run `elan toolchain install {}`.".format(toolchain),
+        )
+
+    mathlib_rev = None
+    manifest = provider / "lake-manifest.json"
+    if manifest.is_file():
+        try:
+            with manifest.open("r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            for pkg in data.get("packages", []):
+                if pkg.get("name") == "mathlib":
+                    mathlib_rev = pkg.get("rev")
+                    break
+        except (OSError, ValueError):
+            mathlib_rev = None
+
+    # Everything cheap has been resolved afresh above, so the cache only saves
+    # starting lake and lean. It holds while it still describes this provider,
+    # this toolchain and this Mathlib; any change to the variable, the settings
+    # file or the project itself misses here and is probed again.
+    current = {
+        "status": "AVAILABLE",
+        "provider_project": _win_path(provider),
+        "toolchain": toolchain,
+        "lean_binary": _win_path(lean_binary),
+        "mathlib_rev": mathlib_rev,
+    }
+    cache_path = config_dir() / CACHE_FILENAME
+    if not force:
+        try:
+            with cache_path.open("r", encoding="utf-8") as fh:
+                cached = json.load(fh)
+            if cached["lean_path"] and all(cached[k] == v for k, v in current.items()):
+                return cached
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # Fall through to a fresh probe.
+    try:
+        cache_path.unlink()  # If this probe fails, nothing older may answer for it.
+    except OSError:
+        pass
+
+    try:
+        proc = _run([lake_exe, "env", "printenv", "LEAN_PATH"], provider, PROBE_TIMEOUT_SECONDS)
+    except OSError as exc:
+        raise EnvironmentUnavailable(
+            "the `lake` executable could not be started",
+            detail="{}: {}".format(type(exc).__name__, exc),
+            remedy="Check {}.".format(lake_exe),
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "缓存只在位置、工具链和 Mathlib 版本都没变时才用；每次先重新核对，首次检查与有缓存时结论一致"
+before = '''
+    lean_binary = _toolchain_lean_binary(provider, toolchain)
+    if lean_binary is None:
+        raise EnvironmentUnavailable(
+            "no lean executable found for toolchain {}".format(toolchain),
+            detail="Looked under ELAN_HOME/toolchains and ~/.elan/toolchains.",
+            remedy="Run `elan toolchain install {}`.".format(toolchain),
+        )
+
+    mathlib_rev = None
+    manifest = provider / "lake-manifest.json"
+    if manifest.is_file():
+        try:
+            with manifest.open("r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            for pkg in data.get("packages", []):
+                if pkg.get("name") == "mathlib":
+                    mathlib_rev = pkg.get("rev")
+                    break
+        except (OSError, ValueError):
+            mathlib_rev = None
+
+    result = {
+        "status": "AVAILABLE",
+        "provider_project": _win_path(provider),
+        "toolchain": toolchain,
+        "lean_binary": _win_path(lean_binary),
+        "lean_path": lean_path_raw,
+        "lean_path_separator": separator,
+        "mathlib_rev": mathlib_rev,
+    }
+'''
+after = '''
+    result = dict(current, lean_path=lean_path_raw, lean_path_separator=separator)
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "设置和缓存移到用户级配置目录，更新 skill 时不再丢失"
+before = '''
+        )
+
+    try:
+'''
+after = '''
+        )
+
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_env.py"
+reason = "给 hook 的接口：不启动 Lean 就能知道工具实际选用的 Mathlib"
+before = '''
+def main(argv: List[str]) -> int:
+'''
+after = '''
+def main(argv: List[str]) -> int:
+    if "--provider" in argv:
+        # For the hooks: the Mathlib project the runner would use from this
+        # folder, resolved by the same code and without starting lake or lean.
+        try:
+            print(_win_path(discover_provider_project()))
+        except EnvironmentUnavailable as exc:
+            print(exc.reason, file=sys.stderr)
+            return 3
+        return 0
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_budget.py"
+reason = "批准追加后，因该项额度用尽而停下的命题可以继续；历史次数和停下的原因都留在记录里"
+before = '''
+    "RESTART_REFUSED",
+'''
+after = '''
+    "RESTART_REFUSED",
+}
+
+# Why a claim's search ends: the counter, the limit it ran into, and the flag that
+# raises it. Raising that limit, and only that one, reopens the search.
+CLAIM_LIMITS = {
+    "ATTEMPTS_EXHAUSTED": ("attempts", "max_attempts_per_claim", "--max-attempts-per-claim"),
+    "NO_PROGRESS": (
+        "consecutive_identical", "max_consecutive_identical_errors", "--max-identical-errors"),
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_budget.py"
+reason = "批准追加后，因该项额度用尽而停下的命题可以继续；历史次数和停下的原因都留在记录里"
+before = '''
+            }
+        )
+        # An explicit extension clears a prior termination so the researcher's
+        # decision takes effect; it does not erase the record of it.
+        if self.data.get("terminated"):
+            self.data["terminated"] = False
+            self.data["termination_reason"] = None
+        self.save()
+'''
+after = '''
+                "reopened": self._reopen(),
+            }
+        )
+        self.save()
+
+    def _reopen(self) -> Dict[str, str]:
+        """Clear each termination whose own limit now leaves room.
+
+        An explicit extension clears a prior termination so the researcher's
+        decision takes effect; it does not erase the record of it, which is
+        returned here for the ledger. Every counter keeps its history.
+        """
+        reopened = {}
+        if self.data.get("terminated") and not self._step_time_spent():
+            reopened["(step)"] = self.data["termination_reason"]
+            self.data["terminated"], self.data["termination_reason"] = False, None
+        for claim_id, claim in self.data["claims"].items():
+            reason = claim.get("termination_reason")
+            if reason in CLAIM_LIMITS and reason not in self._spent(claim):
+                reopened[claim_id] = reason
+                claim["terminated"], claim["termination_reason"] = False, None
+        return reopened
+
+    def _step_time_spent(self) -> bool:
+        return self.step_seconds_used() >= float(self.limits["step_total_budget_seconds"])
+
+    def _spent(self, claim: Dict[str, object]) -> List[str]:
+        """The reasons this claim's next attempt would be refused."""
+        return [
+            reason for reason, (counter, limit, _) in CLAIM_LIMITS.items()
+            if int(claim[counter]) >= int(self.limits[limit])
+        ]
+
+    def still_exhausted(self) -> Dict[str, str]:
+        """Every limit that still blocks an attempt, and the flag that raises it."""
+        blocked = {
+            claim_id: "; ".join(
+                "{}: raise {}".format(reason, CLAIM_LIMITS[reason][2]) for reason in self._spent(claim)
+            )
+            for claim_id, claim in self.data["claims"].items()
+            if self._spent(claim)
+        }
+        if self._step_time_spent():
+            blocked["(step)"] = "STEP_TIME_EXHAUSTED: raise --step-budget"
+        return blocked
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_budget.py"
+reason = "批准追加后，因该项额度用尽而停下的命题可以继续；历史次数和停下的原因都留在记录里"
+before = '''
+                "This claim's search already ended.",
+'''
+after = '''
+                "This claim's search already ended. Only a researcher's extension "
+                "of the limit that ran out reopens it: {}.".format(
+                    self.still_exhausted().get(claim_id)
+                ),
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_lock.py"
+reason = "新增解除锁定的命令，带批准人和原话，旧锁留作历史"
+before = '''
+LOCK_RELPATH = Path("verification") / "lean" / "statement_lock.json"
+'''
+after = '''
+# A statement is locked exactly while this file exists. The hooks rely on that.
+LOCK_RELPATH = Path("verification") / "lean" / "statement_lock.json"
+# Where an unlocked lock waits until the next lock takes it into its history.
+RELEASED_RELPATH = LOCK_RELPATH.with_name("statement_lock_released.json")
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/econlean_lock.py"
+reason = "新增解除锁定的命令，带批准人和原话，旧锁留作历史"
+before = '''
+    if path.is_file():
+        # Re-locking after an approved revision keeps the prior lock as history.
+        with path.open("r", encoding="utf-8") as fh:
+            previous = json.load(fh)
+        history = previous.pop("history", [])
+        history.append({"superseded_at": _now(), "lock": previous})
+        lock["history"] = history
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as fh:
+        json.dump(lock, fh, indent=2)
+        fh.write("\n")
+    return lock
+'''
+after = '''
+    released = Path(workspace) / RELEASED_RELPATH
+    prior = path if path.is_file() else released
+    if prior.is_file():
+        # Re-locking after an approved revision keeps the prior lock as history.
+        with prior.open("r", encoding="utf-8") as fh:
+            previous = json.load(fh)
+        history = previous.pop("history", [])
+        entry = {"superseded_at": _now(), "lock": previous}
+        if "released" in previous:
+            entry["released"] = previous.pop("released")
+        history.append(entry)
+        lock["history"] = history
+
+    _write_lock(path, lock)
+    if released.is_file():
+        released.unlink()  # Its content is in the new lock's history.
+    return lock
+
+
+def _write_lock(path: Path, lock: Dict[str, object]) -> None:
+    """Write whole or not at all: a half-written lock could not be lifted again."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        json.dump(lock, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
+    tmp.replace(path)
+
+
+def release_lock(workspace: Path, approved_by: str, response: str) -> None:
+    """Lift the lock so an agreed revision can be written.
+
+    The lock is moved aside, not deleted: `create_lock` takes it into the
+    history of the next one, together with who released it and in what words.
+    """
+    lock = load_lock(workspace)
+    lock["released"] = {"at": _now(), "approved_by": approved_by, "response": response}
+    _write_lock(Path(workspace) / RELEASED_RELPATH, lock)
+    (Path(workspace) / LOCK_RELPATH).unlink()
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "新增解除锁定的命令，带批准人和原话，旧锁留作历史"
+before = '''
+  lock      --workspace W   Record the statement lock after human approval.
+'''
+after = '''
+  lock      --workspace W   Record the statement lock after human approval.
+  unlock    --workspace W   Lift the lock once the researcher agrees to a revision.
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "新增解除锁定的命令，带批准人和原话，旧锁留作历史"
+before = '''
+    load_lock,
+'''
+after = '''
+    load_lock,
+    release_lock,
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "重新锁定、解除锁定或开始新尝试后，旧的通过状态立即变为 INCOMPLETE，只有新的审计能恢复"
+before = '''
+    return path
+
+
+'''
+after = '''
+    return path
+
+
+# Statuses that say Lean accepted the proof. Each describes one statement and
+# one proof, and stops being true as soon as either may have changed.
+PROOF_PASSED = ("VERIFIED", "FORMALIZATION_REVIEW_REQUIRED")
+
+
+def _withdraw_passed_status(workspace: Path, event: str) -> None:
+    """Replace a recorded pass with INCOMPLETE. Only `audit` can restore it.
+
+    Downstream stages read the status file, not this command's output, so an
+    old VERIFIED left in place would vouch for a statement it never covered.
+    """
+    path = _state_dir(workspace) / "lean_verification_status.json"
+    try:
+        previous = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if previous.get("status") not in PROOF_PASSED:
+        return
+    _write_status(workspace, {
+        "schema_version": "1.0",
+        "status": "INCOMPLETE",
+        "reason": "the earlier {} predates: {}. Run `lean_verify.py audit` for a "
+                  "current verdict.".format(previous["status"], event),
+        "claim_ids": previous.get("claim_ids", []),
+        "withdrawn": {
+            "status": previous["status"],
+            "audited_at": previous.get("audited_at"),
+            "at": _now(),
+            "event": event,
+        },
+    })
+
+
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "--force 真正传到环境检查"
+before = '''
+def _env_or_report() -> Dict[str, object]:
+'''
+after = '''
+def _env_or_report(force: bool = False) -> Dict[str, object]:
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "--force 真正传到环境检查"
+before = '''
+    return probe_environment()
+'''
+after = '''
+    return probe_environment(force=force)
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "--force 真正传到环境检查"
+before = '''
+def cmd_env_check(args) -> int:
+    try:
+        env = _env_or_report()
+'''
+after = '''
+def cmd_env_check(args) -> int:
+    try:
+        env = _env_or_report(force=args.force)
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "次数文件建好后，init 和 lock 传入的不同上限不再悄悄忽略，改为明确报错；批准命题表述不等于批准加次数"
+before = '''
+def cmd_init(args) -> int:
+    workspace = Path(args.workspace).resolve()
+'''
+after = '''
+def cmd_init(args) -> int:
+    workspace = Path(args.workspace).resolve()
+    refusal = _refuse_late_limits(workspace, args)
+    if refusal:
+        return _emit(refusal, 2)
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "次数文件建好后，init 和 lock 传入的不同上限不再悄悄忽略，改为明确报错；批准命题表述不等于批准加次数。另：新增解除锁定的命令，带批准人和原话，旧锁留作历史"
+before = '''
+def cmd_lock(args) -> int:
+    workspace = Path(args.workspace).resolve()
+'''
+after = '''
+def _refuse_late_limits(workspace: Path, args) -> Optional[Dict[str, object]]:
+    """An error when a limit is given that would silently not take effect.
+
+    Limits are fixed when the budget file is created. Approving a formalization
+    is not approving more budget, so later changes go through `--extend`.
+    """
+    given = _limits_from_args(args)
+    if not given or not (_state_dir(workspace) / "lean_budget.json").is_file():
+        return None
+    in_force = Budget.load_or_create(workspace).limits
+    ignored = {k: v for k, v in given.items() if v != in_force.get(k)}
+    if not ignored:
+        return None
+    return {
+        "status": "ERROR",
+        "detail": (
+            "this workspace already has a budget, so these limits would not take "
+            "effect. Change them with `budget --extend --authorized-by ...`, or "
+            "repeat the command without them. Nothing was changed."
+        ),
+        "not_applied": ignored,
+        "limits_in_force": {k: in_force.get(k) for k in ignored},
+    }
+
+
+def cmd_unlock(args) -> int:
+    """Lift the statement lock after the researcher agrees to revise it."""
+    workspace = Path(args.workspace).resolve()
+    if load_lock(workspace) is None:
+        return _emit({"status": "ERROR", "detail": "no statement lock to lift"}, 4)
+
+    _withdraw_passed_status(workspace, "statement unlocked for revision")
+    release_lock(workspace, args.approved_by, args.response)
+    # What follows is the researcher revising and approving, which the stage
+    # clock does not count.
+    Budget.load_or_create(workspace).pause_step_clock()
+    _log_attempt(workspace, {
+        "at": _now(), "event": "UNLOCK",
+        "approved_by": args.approved_by, "response": args.response,
+    })
+    return _emit(
+        {
+            "status": "UNLOCKED",
+            "next_step": (
+                "Revise the proposition at Stage 5 / Stage 6, then the Lean "
+                "statement. Redo outputs/formalization_audit.md, present "
+                "FORMALIZATION APPROVAL, and run `lean_verify.py lock` with the "
+                "new answer. No attempt is possible before that."
+            ),
+        },
+        0,
+    )
+
+
+def cmd_lock(args) -> int:
+    workspace = Path(args.workspace).resolve()
+    refusal = _refuse_late_limits(workspace, args)
+    if refusal:
+        return _emit(refusal, 2)
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "重新锁定、解除锁定或开始新尝试后，旧的通过状态立即变为 INCOMPLETE，只有新的审计能恢复"
+before = '''
+        "scope_note": args.scope_note,
+    }
+'''
+after = '''
+        "scope_note": args.scope_note,
+    }
+    _withdraw_passed_status(workspace, "statement locked again")
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "重新锁定、解除锁定或开始新尝试后，旧的通过状态立即变为 INCOMPLETE，只有新的审计能恢复"
+before = '''
+    if lock is None:
+'''
+after = '''
+    if lock is None:
+        _withdraw_passed_status(workspace, "statement lock is gone")
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "重新锁定、解除锁定或开始新尝试后，旧的通过状态立即变为 INCOMPLETE，只有新的审计能恢复"
+before = '''
+    if pre_lock["verdict"] == "STATEMENT_LOCK_VIOLATION":
+'''
+after = '''
+    if pre_lock["verdict"] == "STATEMENT_LOCK_VIOLATION":
+        _withdraw_passed_status(workspace, "locked statement changed")
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "重新锁定、解除锁定或开始新尝试后，旧的通过状态立即变为 INCOMPLETE，只有新的审计能恢复"
+before = '''
+        return _emit(payload, 6)
+
+'''
+after = '''
+        return _emit(payload, 6)
+
+    _withdraw_passed_status(workspace, "new attempt {}".format(auth["attempt_id"]))
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "空白的批准人等于没有批准人，拒绝"
+before = '''
+        if not args.authorized_by:
+'''
+after = '''
+        if not (args.authorized_by or "").strip():
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "批准追加后，因该项额度用尽而停下的命题可以继续；历史次数和停下的原因都留在记录里"
+before = '''
+        return _emit({"status": "EXTENDED", "budget": budget.snapshot()}, 0)
+'''
+after = '''
+        return _emit(
+            {
+                "status": "EXTENDED",
+                "still_exhausted": budget.still_exhausted(),
+                "budget": budget.snapshot(),
+            },
+            0,
+        )
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "VS Code 启动脚本只适用于 Windows；生成失败不影响审计结论"
+before = '''
+    except (EnvironmentUnavailable, VSCodeGenerationError, OSError) as exc:
+'''
+after = '''
+    except Exception as exc:  # noqa: BLE001 -- whatever fails, the verdict stands
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "锁定和解除锁定的批准人、原话都不能是空白"
+before = '''
+    return _emit(report, 0)
+
+
+# ---------------------------------------------------------------------------
+'''
+after = '''
+    return _emit(report, 0)
+
+
+# ---------------------------------------------------------------------------
+
+def _nonblank(text: str) -> str:
+    """An approval needs a name and an answer; blank ones record nothing."""
+    if not text.strip():
+        raise argparse.ArgumentTypeError("must not be blank")
+    return text
+
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "锁定和解除锁定的批准人、原话都不能是空白"
+before = '''
+    sp.add_argument("--approved-by", required=True, help="who approved, e.g. 'human:Chen Zhu'")
+    sp.add_argument("--response", required=True, help="the researcher's verbatim answer")
+'''
+after = '''
+    sp.add_argument("--approved-by", required=True, type=_nonblank,
+                    help="who approved, e.g. 'human:Chen Zhu'")
+    sp.add_argument("--response", required=True, type=_nonblank,
+                    help="the researcher's verbatim answer")
+'''
+
+[[change]]
+file = "scripts/lean_verification/runner/lean_verify.py"
+reason = "新增解除锁定的命令，带批准人和原话，旧锁留作历史；批准人和原话都不能是空白"
+before = '''
+    sp.set_defaults(func=cmd_lock)
+'''
+after = '''
+    sp.set_defaults(func=cmd_lock)
+
+    sp = sub.add_parser("unlock", help="lift the lock after the researcher agrees to a revision")
+    sp.add_argument("--workspace", required=True)
+    sp.add_argument("--approved-by", required=True, type=_nonblank,
+                    help="who agreed to the revision, e.g. 'human:<name>'")
+    sp.add_argument("--response", required=True, type=_nonblank,
+                    help="the researcher's verbatim answer")
+    sp.set_defaults(func=cmd_unlock)
+'''

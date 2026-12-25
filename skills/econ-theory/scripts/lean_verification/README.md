@@ -13,7 +13,7 @@ Stage prompt: `references/prompts/07a-formal-verification.md`.
 
 ## Why Lean
 
-The pipeline's recurring failure mode, documented in `CLAUDE.md`, is a claim
+The pipeline's recurring failure mode, documented in `references/standing-rules.md`, is a claim
 whose derivation is correct and whose *statement* does not follow from it.
 Re-deriving a displayed equation does not catch it. Lean does: the kernel will
 not accept a proof that omits a hypothesis, skips a case, or asserts `strictly`
@@ -31,7 +31,8 @@ formalization audit and the human approval gate are for.
 
 ## Requirements
 
-- [elan](https://github.com/leanprover/elan) on `PATH` (supplies `lean` and `lake`)
+- [elan](https://github.com/leanprover/elan) (supplies `lean` and `lake`), on
+  `PATH`, in `$ELAN_HOME` or in `~/.elan`
 - an existing Lake project with Mathlib **already downloaded and compiled**
 
 The harness **borrows** that project's Mathlib build. It never downloads
@@ -50,8 +51,15 @@ Three discovery routes, first hit wins. No path is hardcoded.
 export PAI_ECON_LEAN_PROJECT=/path/to/your/mathlib-project
 ```
 
-**2. Config file** — copy `lean_env.example.json` to `lean_env.json`
-(git-ignored) and set:
+**2. Config file** — `~/.config/econ-theory/lean_env.json`, or
+`$XDG_CONFIG_HOME/econ-theory/lean_env.json` where that variable is set. Copy the
+example and set `provider_project`:
+
+```bash
+S="${XDG_CONFIG_HOME:-$HOME/.config}/econ-theory"
+mkdir -p "$S"
+cp -n "<SKILL_ROOT>/scripts/lean_verification/lean_env.example.json" "$S/lean_env.json"
+```
 
 ```json
 { "provider_project": "C:/Users/you/econ_proofs" }
@@ -63,6 +71,12 @@ Mathlib is built: `~/econ_proofs`, `~/lean_proofs`, `~/mathlib_project`,
 `~/projects`, `~/src`, plus the current directory and
 `scripts/lean_verification/provider/`.
 
+The settings file, and the probe cache `lean_env_cache.json` beside it, live
+outside the skill because updating the skill replaces its whole directory; for
+the same reason do not build a Mathlib project inside it. The cache is ignored as
+soon as the variable, the settings file, the project's toolchain or its Mathlib
+revision changes. `env-check --force` probes again regardless.
+
 Verify:
 
 ```bash
@@ -72,15 +86,16 @@ python "<SKILL_ROOT>/scripts/lean_verification/runner/lean_verify.py" env-check
 ### Creating a provider project, if you have none
 
 ```bash
+export PATH="$HOME/.elan/bin:$PATH"   # this shell only
 elan toolchain install leanprover/lean4:v4.37.0-rc2
 mkdir mathlib-project && cd mathlib-project
-lake +leanprover/lean4:v4.37.0-rc2 new . math
-lake exe cache get      # downloads the prebuilt Mathlib; do not compile it yourself
+lake +leanprover/lean4:v4.37.0-rc2 init . math   # also downloads the prebuilt Mathlib
 lake build
 ```
 
-Expect roughly 5–8 GB. `lake exe cache get` is the step that matters: compiling
-Mathlib from source takes hours.
+Expect roughly 11 GB, toolchain included. If the download of the prebuilt files was
+interrupted, run `lake exe cache get` before `lake build`: compiling Mathlib from
+source takes hours.
 
 ---
 
@@ -97,6 +112,7 @@ python $R init    --workspace $W                     # scaffold the Lean files
 python $R lock    --workspace $W --approved-by "human:Name" --response "APPROVE" --claim-id P_C5
 python $R attempt --workspace $W --claim-id P_C5 --strategy "..."   # repeat, budgeted
 python $R audit   --workspace $W                     # independent verification
+python $R unlock  --workspace $W --approved-by "human:Name" --response "<their words>"  # only to revise the statement
 python $R skip    --workspace $W --declined-by "human:Name"   # record NOT_ATTEMPTED
 python $R status  --workspace $W                     # machine-readable status
 python $R budget  --workspace $W                     # show the budget
@@ -138,7 +154,9 @@ is the specific failure this harness exists to prevent.
 | consecutive identical errors | 2 | `--max-identical-errors` |
 | automatic restarts | 0 | not adjustable |
 
-Set at `init`/`lock`, or raise later with an authorization on the record:
+Set at `init`, which creates the budget. Once it exists, `init` and `lock` refuse
+a limit that differs from the one in force (exit code `2`, nothing changed).
+Raise it later with an authorization on the record:
 
 ```bash
 python $R budget --workspace $W --extend \
@@ -146,7 +164,11 @@ python $R budget --workspace $W --extend \
 ```
 
 `--extend` without `--authorized-by` is refused. A budget increase is the
-researcher's decision and is recorded as theirs.
+researcher's decision and is recorded as theirs. Attempts already made stay
+counted. A search that stopped continues only if the limit it ran out of was
+raised: `ATTEMPTS_EXHAUSTED` needs `--max-attempts-per-claim`, `NO_PROGRESS` needs
+`--max-identical-errors`, `STEP_TIME_EXHAUSTED` needs `--step-budget`. The command
+lists what is still stopped under `still_exhausted`.
 
 **On timeouts:** `import Mathlib` costs about 35 s per invocation against about
 15 s for targeted imports, so the 120 s default is the floor at which a
@@ -173,6 +195,10 @@ on import alone.
 axiom closure. It does **not** mean the economic model is correct, the
 assumptions are realistic, every proposition was checked, the theory is novel,
 or the model has empirical content.
+
+A recorded pass (`VERIFIED` or `FORMALIZATION_REVIEW_REQUIRED`) becomes
+`INCOMPLETE` as soon as the statement is locked again or unlocked, or a new attempt
+begins. Only a new `audit` restores it.
 
 **Lean failing to prove something does not make it false.** `BUDGET_EXHAUSTED`
 and `INCOMPLETE` are ordinary outcomes; the pipeline continues to Stage 7b and
@@ -267,7 +293,7 @@ for more than it does.
 ```
 scripts/lean_verification/
 ├── README.md
-├── lean_env.example.json         # copy to lean_env.json (git-ignored)
+├── lean_env.example.json         # copy to ~/.config/econ-theory/lean_env.json
 ├── runner/
 │   ├── lean_verify.py            # CLI: the only sanctioned route to Lean
 │   ├── econlean_env.py           # discovery, LEAN_PATH, toolchain resolution
@@ -283,6 +309,9 @@ scripts/lean_verification/
 ---
 
 ## Opening a verified workspace in VS Code
+
+**Windows only.** The launcher is a PowerShell script. On macOS `audit` still
+writes these files, and they do not affect the verdict.
 
 ```bash
 powershell -ExecutionPolicy Bypass -File <workspace>/lean_proofs/open_in_vscode.ps1
@@ -330,14 +359,14 @@ only from `audit`, which recompiles from source and re-checks the locks.
 
 | Symptom | Cause and fix |
 |---|---|
-| `ENVIRONMENT_UNAVAILABLE: no Lake project with a built Mathlib` | set `PAI_ECON_LEAN_PROJECT`, or create `lean_env.json`. Read the `remedy` field |
-| `the lake executable is not on PATH` | install elan and reopen the shell |
+| `ENVIRONMENT_UNAVAILABLE: no Lake project with a built Mathlib` | set `PAI_ECON_LEAN_PROJECT`, or create `~/.config/econ-theory/lean_env.json`. Read the `remedy` field |
+| `the lake executable was not found` | install elan. `PATH`, `$ELAN_HOME/bin` and `~/.elan/bin` were searched |
 | `incompatible header` | a toolchain mismatch. The runner resolves the pinned binary; seeing this means it was bypassed by calling `lean` directly |
 | every attempt returns `TIMEOUT` | `import Mathlib` alone costs ~35 s. Narrow the imports and raise `--lean-timeout` |
 | `UNKNOWN_IDENTIFIER` on a name you are sure of | the name is version-specific (`pow_le_one₀`) or `@[to_additive]`-generated and absent from the source. Confirm with `#check @name` |
 | `UnicodeDecodeError` / `UnicodeEncodeError` | fixed: Lean's UTF-8 output is decoded explicitly and the streams are reconfigured. Set `PYTHONIOENCODING=utf-8` for your own scripts on a non-UTF-8 locale |
 | `module name 'EconLean.Aux' is not portable` | `Aux`, `Con`, `Prn` and friends are reserved Windows filenames. Rename |
-| `STATEMENT LOCK VIOLATION` after a legitimate revision | correct behaviour. Revise at Stage 5/6, re-audit, take a fresh approval, re-lock |
+| `STATEMENT LOCK VIOLATION` after a legitimate revision | correct behaviour. Once the researcher agrees to the revision: `unlock`, revise at Stage 5/6, re-audit, take a fresh approval, re-lock |
 | orphaned `lean.exe` holding gigabytes | only occurs if Lean was run outside the runner. The runner's Job Object reaps the tree |
 | VS Code: `unknown module prefix 'Mathlib'` | the window has no `LEAN_PATH`, which happens when the folder was reopened from the *Recent* list. Close it and run `open_in_vscode.ps1` |
 | VS Code: `incompatible header` or every olean fails to load | `lean_proofs/lean-toolchain` is missing or stale. Run `lean_verify.py vscode --workspace $W --force-probe` |

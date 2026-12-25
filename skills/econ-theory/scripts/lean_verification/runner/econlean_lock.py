@@ -47,7 +47,10 @@ LOCKED_FILES = ["EconLean/ModelDefinitions.lean", "EconLean/ApprovedStatements.l
 # Files the proof search is allowed to change freely.
 MUTABLE_FILES = ["EconLean/Proofs.lean"]
 
+# A statement is locked exactly while this file exists. The hooks rely on that.
 LOCK_RELPATH = Path("verification") / "lean" / "statement_lock.json"
+# Where an unlocked lock waits until the next lock takes it into its history.
+RELEASED_RELPATH = LOCK_RELPATH.with_name("statement_lock_released.json")
 
 
 def sha256_file(path: Path) -> str:
@@ -173,19 +176,45 @@ def create_lock(
     }
 
     path = Path(workspace) / LOCK_RELPATH
-    if path.is_file():
+    released = Path(workspace) / RELEASED_RELPATH
+    prior = path if path.is_file() else released
+    if prior.is_file():
         # Re-locking after an approved revision keeps the prior lock as history.
-        with path.open("r", encoding="utf-8") as fh:
+        with prior.open("r", encoding="utf-8") as fh:
             previous = json.load(fh)
         history = previous.pop("history", [])
-        history.append({"superseded_at": _now(), "lock": previous})
+        entry = {"superseded_at": _now(), "lock": previous}
+        if "released" in previous:
+            entry["released"] = previous.pop("released")
+        history.append(entry)
         lock["history"] = history
 
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as fh:
-        json.dump(lock, fh, indent=2)
-        fh.write("\n")
+    _write_lock(path, lock)
+    if released.is_file():
+        released.unlink()  # Its content is in the new lock's history.
     return lock
+
+
+def _write_lock(path: Path, lock: Dict[str, object]) -> None:
+    """Write whole or not at all: a half-written lock could not be lifted again."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    with tmp.open("w", encoding="utf-8") as fh:
+        json.dump(lock, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
+    tmp.replace(path)
+
+
+def release_lock(workspace: Path, approved_by: str, response: str) -> None:
+    """Lift the lock so an agreed revision can be written.
+
+    The lock is moved aside, not deleted: `create_lock` takes it into the
+    history of the next one, together with who released it and in what words.
+    """
+    lock = load_lock(workspace)
+    lock["released"] = {"at": _now(), "approved_by": approved_by, "response": response}
+    _write_lock(Path(workspace) / RELEASED_RELPATH, lock)
+    (Path(workspace) / LOCK_RELPATH).unlink()
 
 
 def load_lock(workspace: Path) -> Optional[Dict[str, object]]:
