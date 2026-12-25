@@ -8,7 +8,7 @@
 |---|---|---|
 | `skills/econ-theory/` | Skill 本体，下面四行是它的内部结构 | 是 |
 | `skills/econ-theory/SKILL.md`、`LICENSE` | 入口；许可证副本，与根目录的保持一致 | 是 |
-| `skills/econ-theory/references/` | 运行时要读的说明：`prompts/`（阶段与闸门）、`model_library/`（模型库） | 是 |
+| `skills/econ-theory/references/` | 运行时要读的说明：`prompts/`（阶段与闸门）、`model_library/`（模型库），以及从原入口和 `CLAUDE.md` 拆出来的七份说明 | 是 |
 | `skills/econ-theory/assets/` | 要复制到研究工作区的模板：`templates/` | 是 |
 | `skills/econ-theory/scripts/` | 要执行的程序：`hooks/`、`lean_verification/` | 是 |
 | `tools/` | 维护仓库用的脚本 | 否 |
@@ -25,7 +25,8 @@
 
 | 原位置 | 新位置（在 `skills/econ-theory/` 下） |
 |---|---|
-| `SKILL.md` | `SKILL.md` |
+| `SKILL.md` 的每一章 | 拆到 `SKILL.md` 和 `references/*.md`，逐段去向见 `tests/baseline.toml` 的 `[split."SKILL.md"]` |
+| `CLAUDE.md` 的每一章 | `references/standing-rules.md`，见 `tests/baseline.toml` 的 `[split."CLAUDE.md"]` |
 | `prompts/`、`model_library/` | `references/` 下的同名目录 |
 | `templates/` | `assets/templates/` |
 | `lean_verification/` | `scripts/lean_verification/` |
