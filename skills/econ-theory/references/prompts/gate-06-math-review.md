@@ -123,7 +123,7 @@ Run the nine links, the support checklist, and the satisfiability procedure. Wri
 - **DISCREPANCY (LOW):** a link `GAP` on a SUPPORTING or EXTENSION claim, closeable by stating a condition already present in the global assumptions
 - **DISCREPANCY (SUBSTANTIVE):** any link `FAIL`; a `MISSING` support item a conclusion depends on; `INFEASIBLE_AT_STATED_POINT`; a `GAP` on a CORE claim's L3 or L4
 
-Also verify the three claim-status rules from `SKILL.md → Claim status inclusion rule`: a claim at `NOT VERIFIED` appears only as a labelled conjecture outside theorem-like environments, a claim at `INVALID` does not appear, and no `VERIFIED` or `CONDITIONALLY VALID` claim depends on a conjecture (trigger FT-10).
+Also verify the three claim-status rules from `references/stage-execution.md → Stage 10`, under "Claim status inclusion rule": a claim at `NOT VERIFIED` appears only as a labelled conjecture outside theorem-like environments, a claim at `INVALID` does not appear, and no `VERIFIED` or `CONDITIONALLY VALID` claim depends on a conjecture (trigger FT-10).
 
 **Counterexample search status.** Read `counterexample_tests` for every CORE claim in the manuscript. A CORE claim whose entry against the **current** text is `SEARCH NOT PERFORMED`, or which has no entry against the current text, may not hold or reach `VERIFIED`. It may hold `CONDITIONALLY VALID` with its conditions printed in the statement, or `NOT VERIFIED` and appear only as a labelled conjecture. A claim carrying `VERIFIED` on the strength of a search that ran against text the revision replaced is a DISCREPANCY (SUBSTANTIVE) under this check, and the record is corrected to `NOT VERIFIED` rather than the claim being re-blessed here. Gate 4R is where a revised claim's search status is meant to be settled; this check is the backstop for a claim that reached print without passing through it.
 
@@ -150,13 +150,13 @@ Adding a missing condition to a proposition is a change to its hypotheses. It is
 
 ## Verdict Rules
 
-**⚠️ Precedence.** The FAIL triggers in `SKILL.md → Objective FAIL triggers` take precedence. No verdict above FAIL may be issued while a trigger is live.
+**⚠️ Precedence.** The FAIL triggers in `references/gate-rules.md → Objective FAIL triggers` take precedence. No verdict above FAIL may be issued while a trigger is live.
 
 - **PASS:** no errors found; no FAIL trigger live; no OPEN obligation that blocks the manuscript
 - **PASS WITH CORRECTIONS:** only TYPO-LEVEL and LOW errors found; all fixed, back-propagated, and re-verified; no FAIL trigger live
 - **FAIL:** at least one SUBSTANTIVE error, or any live FAIL trigger. Standard gate-failure protocol applies; pdflatex must NOT run until the failure is resolved or the researcher proceeds with caveat (the caveat must then be disclosed in the manuscript itself, e.g. as a footnote on the affected result).
 
-A finding in a non-downgradable class (`SKILL.md → Non-downgradable findings`) may not be reclassified to LOW. Where you judge that a live trigger should not fail the gate and the class is downgradable, record it per `SKILL.md → Recording a downgrade` and present it for approval.
+A finding in a non-downgradable class (`SKILL.md → Non-downgradable findings`) may not be reclassified to LOW. Where you judge that a live trigger should not fail the gate and the class is downgradable, record it per `references/gate-rules.md → Recording a downgrade` and present it for approval.
 
 ## Output Format
 Write the gate result to `gates/gate-06-math-review.md`:

@@ -142,7 +142,7 @@ the theory explains the empirics — does not hold. Either the model's mechanism
 | EC3, EC4 | Stage 4 — Model Primitives |
 | EC6 | Stage 3b — Canonical Model Matching (wrong model family) or Stage 4 (wrong mechanism parameter) |
 
-Apply the standard gate-failure protocol from `SKILL.md`: present the failure, wait for the
+Apply the standard gate-failure protocol from `references/gate-rules.md → Quality Gate Logic`: present the failure, wait for the
 researcher, and accept `PROCEED WITH CAVEAT` or `LOOP BACK TO STAGE X`. An EC6 caveat
 override must be disclosed in the manuscript itself, as a stated limitation on what the
 mechanism test establishes.

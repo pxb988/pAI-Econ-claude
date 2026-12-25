@@ -1,12 +1,62 @@
 # 内容比对的基线：最近一次合并进来的原作者提交。合并新版本后更新这里。
 commit = "3ee548b214095510715094a6376d9364641069fb"
 
-# 原位置 = 新位置（相对 skill 根目录）。以 / 结尾的是整个目录。
+# 整体搬迁：原位置 = 新位置（相对 skill 根目录）。以 / 结尾的是整个目录。
 [moves]
-"SKILL.md" = "SKILL.md"
 "LICENSE" = "LICENSE"
 "prompts/" = "references/prompts/"
 "model_library/" = "references/model_library/"
 "templates/" = "assets/templates/"
 "lean_verification/" = "scripts/lean_verification/"
 ".claude/hooks/" = "scripts/hooks/"
+
+# 逐段拆分：原入口和 CLAUDE.md 的每一段 → 新位置。想知道某一章搬去了哪里，在这里搜它的标题。
+#
+# 每一项写一段的开头：章节写完整的标题行，章节中间切开的写到能认出来为止。
+# 一段从它的开头到原文里下一个登记的开头为止，所以原文不会有漏掉的部分。
+# 同一个新文件里，各段按这里的顺序排列；段与段之间的分隔线 `---` 不搬。
+
+[split."SKILL.md"]
+"SKILL.md" = [
+    # 前段：整个流程都要用，压缩后仍在
+    "---\nname: ",                                      # frontmatter、总说明
+    "## Pipeline Overview",
+    "**If a gate fails a second time on the same stage,**",  # 原在 Quality Gate Logic 里，和它的例外放在一起
+    "### Non-downgradable findings",
+    "### Two additional HARD STOPs",
+    "## ⚠️ Standing Rule: Empirical Claims in Any Stage Output",
+    "## Resume Protocol",
+    "## Error Handling",
+    # 后段：只在启动时用
+    "## Welcome Message",
+    "## How to Invoke",
+    "## Mode Routing",
+    "## Getting Started",
+    "## Implementation Notes",
+    "## Attribution",
+]
+"references/gate-rules.md" = [
+    "## Quality Gate Logic",
+    "### Objective FAIL triggers",
+    "### Recording a downgrade",
+    "### Open obligations",
+    "| Gate | Name | Prompt File |",                    # 闸门清单，以及 Gate 4R、6、EC 的说明
+]
+"references/checkpoints.md" = ["## Human Checkpoint (HiL) Protocol"]
+"references/stage-execution.md" = [
+    "## Stage Execution Instructions",                   # 每个阶段通用的步骤
+    "**What the mode controls.**",                       # 原在 Mode Routing 末尾：模式影响哪些阶段
+    "### Stage 0 — Intake",                              # 从阶段 0 到阶段 10
+]
+"references/state-fields.md" = ["## State Management"]
+"references/completion.md" = ["## Completion"]
+"references/workspace-layout.md" = ["## Workspace Layout"]
+
+[split."CLAUDE.md"]
+"references/standing-rules.md" = [                       # 入口前段另写了要点
+    "# Project Rules — pAI-Econ-claude",
+    "## ⚠️ CRITICAL: No Unverified Citations — Ever",
+    "## ⚠️ CRITICAL: No Unverified Claims — Ever",
+    "## PDF Output Standard",
+    "## Project Structure",
+]

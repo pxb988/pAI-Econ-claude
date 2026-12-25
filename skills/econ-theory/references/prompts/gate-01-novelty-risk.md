@@ -48,8 +48,8 @@ How precisely are the novelty claims stated?
 
 **Compute average score:** (D1 + D2 + D3 + D4 + D5) / 5
 
-- Average ≤ 1.6: **PASS** — Novelty risk is acceptable; proceed to HiL-2
-- Average 1.7–2.4: **CONDITIONAL PASS** — Novelty risk is moderate; flag specific concerns; proceed to HiL-2 with warnings
+- Average ≤ 1.6: **PASS** — Novelty risk is acceptable; proceed to Stage 2a
+- Average 1.7–2.4: **CONDITIONAL PASS** — Novelty risk is moderate; flag specific concerns; proceed to Stage 2a and carry the warnings to HiL-2
 - Average ≥ 2.5: **FAIL** — Novelty risk is high; recommend looping back to Stage 1 to reframe the puzzle
 
 **Automatic FAIL (regardless of average):**
@@ -81,7 +81,7 @@ Write the gate result to `gates/gate-01-novelty-risk.md`:
 **Primary concern (if any):** [The single most important novelty risk]
 
 **Recommended action:**
-[If PASS: "Proceed to Stage 3."]
+[If PASS: "Proceed to Stage 2a."]
 [If CONDITIONAL PASS: "Proceed with the following caveats: [list]."]
 [If FAIL: "Recommend returning to Stage 1 to [specific reframing recommendation]."]
 ```

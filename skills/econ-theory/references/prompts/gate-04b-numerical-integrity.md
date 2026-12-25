@@ -88,7 +88,7 @@ This gate may set `proof_status: "NUMERICALLY SUPPORTED"` as a companion label o
 
 ## Verdict Rules
 
-**⚠️ Precedence.** The FAIL triggers in `SKILL.md → Objective FAIL triggers` take precedence over the arithmetic below. No verdict above FAIL may be issued while a trigger is live.
+**⚠️ Precedence.** The FAIL triggers in `references/gate-rules.md → Objective FAIL triggers` take precedence over the arithmetic below. No verdict above FAIL may be issued while a trigger is live.
 
 **PASS:** N1, N2, N3, N6 all PASS; no FAIL anywhere; at most 2 WARNINGs total; no FAIL trigger live.
 

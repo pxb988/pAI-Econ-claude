@@ -86,7 +86,7 @@ Confirm that Stage 6 created one entry per labelled statement in `verification_r
 
 For the full set of CORE propositions:
 
-**⚠️ Precedence.** The FAIL triggers in `SKILL.md -> Objective FAIL triggers` take precedence over the arithmetic below. No verdict above FAIL may be issued while a trigger is live.
+**⚠️ Precedence.** The FAIL triggers in `references/gate-rules.md -> Objective FAIL triggers` take precedence over the arithmetic below. No verdict above FAIL may be issued while a trigger is live.
 
 **PASS:**
 - All CORE propositions are NON-TRIVIAL or BORDERLINE on Check A
@@ -101,7 +101,7 @@ For the full set of CORE propositions:
 - OR: a SUPPORTING statement is MISLABELED on Check E, has been reclassified in candidate_propositions.md, and enough genuine CORE propositions remain
 
 **FAIL:**
-- Any FAIL trigger from `SKILL.md` is live
+- Any FAIL trigger from `references/gate-rules.md` is live
 - OR: Check F FAILs for any statement
 - OR: Any CORE proposition is TRIVIAL on Check A
 - OR: Any CORE proposition is REFORMULATION on Check C without acknowledgment

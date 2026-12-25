@@ -114,7 +114,7 @@ After Round 2:
 - If 4–5 personas ACCEPT → **Strong Accept:** Proceed with high confidence
 - If 3 personas ACCEPT, rest CONCERN → **Conditional Accept:** Proceed, but address concerns in Stage 4
 - If 2 personas ACCEPT → **Weak Accept:** Proceed, but flag specific concerns as open risks
-- If 2+ personas REJECT → **Reject:** Do NOT proceed to Stage 4 without researcher input; present the rejection with specific reasons; researcher must decide whether to revise the puzzle (go back to Stage 1) or override
+- If 2+ personas REJECT → **Reject:** Do NOT proceed to Stage 3b without researcher input; present the rejection with specific reasons; researcher must decide whether to revise the puzzle (go back to Stage 1) or override
 
 The Brutal Skeptic's REJECT carries extra weight: a Brutal Skeptic REJECT with a CONCERN from another persona is treated as a "Weak Accept" rather than a normal acceptance.
 

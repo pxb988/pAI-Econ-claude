@@ -53,7 +53,7 @@ Either way, record the result in `verification_record.json → counterexample_te
 
 | Value | Requires |
 |---|---|
-| `COUNTEREXAMPLE FOUND` | the instance, every stated hypothesis checked at it and holding, and the conclusion shown to fail there. Set `proof_status: "INVALID"` on the claim and stop the pipeline per the HARD STOP in `SKILL.md`. |
+| `COUNTEREXAMPLE FOUND` | the instance, every stated hypothesis checked at it and holding, and the conclusion shown to fail there. Set `proof_status: "INVALID"` on the claim and stop the pipeline per `SKILL.md → Two additional HARD STOPs`. |
 | `NO COUNTEREXAMPLE FOUND` | the search space stated: which parameters were varied, over what ranges, at what resolution, and which structures were tried. Absence of an instance over a stated space is evidence about the search and promotes nothing. |
 | `SEARCH NOT PERFORMED` | a reason. A skipped search is recorded rather than omitted. A CORE claim carrying this value may not reach `VERIFIED` at any later gate; it may reach `CONDITIONALLY VALID`. |
 

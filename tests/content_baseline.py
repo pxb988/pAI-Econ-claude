@@ -1,8 +1,10 @@
 """把装好的 skill 与原作者的基线逐个文件比对。
 
-先从基线原文出发，依次套用 tests/changes/*.toml 里登记的改动，再要求结果与装好的文件
-完全一致。路径和命令名的写法在比较前统一，不需要登记；这里的统一规则与
-tools/rewrite_paths.py 各写各的，避免脚本的错误被同一套规则掩盖。
+先从基线原文出发：整体搬迁的文件原样取用，拆开的文件按 baseline.toml 的对照表切段、
+重新拼好；再依次套用 tests/changes/*.toml 里登记的改动，要求结果与装好的文件完全一致。
+
+路径和命令名的写法在比较前统一，不需要登记；这里的统一规则与 tools/rewrite_paths.py
+各写各的，避免脚本的错误被同一套规则掩盖。
 """
 
 from __future__ import annotations
@@ -30,7 +32,7 @@ _KEYS = {
 
 
 class BadChangeList(ValueError):
-    """有意改动清单写错了，或登记的原文已经对不上。"""
+    """有意改动清单或对照表写错了，或登记的原文已经对不上。"""
 
 
 def load_changes(folder: Path = TESTS / "changes") -> Dict[str, List[dict]]:
@@ -46,17 +48,37 @@ def load_changes(folder: Path = TESTS / "changes") -> Dict[str, List[dict]]:
     return merged
 
 
+def cut(text: str, starts: List[str]) -> Dict[str, str]:
+    """按登记的开头把原文切成 {开头: 整段}；段尾的空行和分隔线 `---` 不算内容。"""
+    at = {}
+    for start in starts:
+        found = [m.start() for m in re.finditer("^" + re.escape(start), text, re.M)]
+        if len(found) != 1:
+            raise BadChangeList(f"对照表里的开头在原文出现 {len(found)} 次，应恰好 1 次：{start[:60]!r}")
+        at[start] = found[0]
+    order = sorted(at, key=at.get)
+    if not order or at[order[0]] != 0 or len(set(at.values())) != len(starts):
+        raise BadChangeList("对照表没有从原文第一行开始，或同一段登记了两次")
+    ends = [at[start] for start in order[1:]] + [len(text)]
+    return {start: re.sub(r"(?:\n+---)?\s*\Z", "", text[at[start]:end]) for start, end in zip(order, ends)}
+
+
 def _baseline_files() -> Dict[str, str]:
     """{相对 skill 根目录的新位置: 基线原文}"""
-    moves = BASELINE["moves"]
+    moves, split = BASELINE["moves"], BASELINE["split"]
     archive = subprocess.run(
-        ["git", "archive", "--format=tar", BASELINE["commit"], "--", *moves],
+        ["git", "archive", "--format=tar", BASELINE["commit"], "--", *moves, *split],
         cwd=REPO, capture_output=True, check=True,
     ).stdout
     files = {}
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         for member in tar.getmembers():
-            if member.isfile():
+            if member.name in split:
+                targets = split[member.name]
+                pieces = cut(tar.extractfile(member).read().decode("utf-8"), [s for t in targets.values() for s in t])
+                for new, starts in targets.items():
+                    files[new] = "\n\n".join(pieces[start] for start in starts) + "\n"
+            elif member.isfile():
                 old = next(m for m in moves if member.name == m or (m.endswith("/") and member.name.startswith(m)))
                 new = moves[old] + member.name[len(old):] if old.endswith("/") else moves[old]
                 files[new] = tar.extractfile(member).read().decode("utf-8")

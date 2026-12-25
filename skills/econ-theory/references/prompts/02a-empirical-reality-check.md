@@ -77,9 +77,9 @@ For each potentially false or unsupported assumption, specify:
 
 Based on the above:
 
-- **PROCEED**: All key factual assumptions are SUPPORTED or WEAKLY SUPPORTED. The model fits the described real-world context. Proceed to Stage 3.
+- **PROCEED**: All key factual assumptions are SUPPORTED or WEAKLY SUPPORTED. The model fits the described real-world context. Proceed to HiL-2.
 
-- **REFRAME**: One or more key assumptions are UNSUPPORTED or POTENTIALLY FALSE, but the theoretical contribution is salvageable with a clarified scope. The paper should explicitly describe the setting as **stylized** or **hypothetical**, rather than claiming to describe a specific real market. Proceed to Stage 3 with this reframing documented.
+- **REFRAME**: One or more key assumptions are UNSUPPORTED or POTENTIALLY FALSE, but the theoretical contribution is salvageable with a clarified scope. The paper should explicitly describe the setting as **stylized** or **hypothetical**, rather than claiming to describe a specific real market. Proceed to HiL-2 with this reframing documented.
 
 - **REROUTE — loop back to Stage 1**: The mismatch between the proposed model and the real-world context is so fundamental that the research puzzle needs to be reframed before modeling can begin. Specify what the researcher should clarify.
 
@@ -224,5 +224,5 @@ Write the gate verdict to `gates/gate-01b-reality-fit.md` using this format:
 [2–4 sentences]
 
 **Required action before proceeding:**
-[Specific action if CONDITIONAL PASS or FAIL; "None — proceed to Stage 3" if PASS]
+[Specific action if CONDITIONAL PASS or FAIL; "None — proceed to HiL-2" if PASS]
 ```

@@ -1,0 +1,413 @@
+# 任务 04 的有意改动：精简入口、拆出参考资料、修正前后矛盾、去掉对不存在文件的引用。
+# 哪一段搬去了哪里见 tests/baseline.toml 的对照表；格式见 AGENTS.md 的“有意改动清单”。
+
+[[change]]
+file = "SKILL.md"
+reason = "阶段数统一：13 个必经阶段"
+before = "manuscript skeleton in 10 structured stages with quality gates"
+after = "manuscript skeleton in 13 required stages with quality gates"
+
+[[change]]
+file = "SKILL.md"
+reason = "阶段数统一：13 个必经、2 个可选、1 个仅限实证配套模式"
+before = "through 11 structured stages (plus an optional, strictly user-controlled numerical simulation module, Stage 7b) —"
+after = "through 13 required stages (0–10, 2a, 3b), 2 optional, strictly user-controlled stages (7a, 7b) and 1 for `empirical-companion` mode only (0-EC) —"
+
+[[change]]
+file = "SKILL.md"
+reason = "第二个人工检查点放在闸门 1b 之后，不在闸门 1 之后"
+before = "| literature_positioning.md | **Gate 1** | **HiL-2** |"
+after = "| literature_positioning.md | **Gate 1** | — |"
+
+[[change]]
+file = "SKILL.md"
+reason = "第二个人工检查点放在闸门 1b 之后"
+before = "| empirical_reality_check.md | **Gate 1b** | — |"
+after = "| empirical_reality_check.md | **Gate 1b** | **HiL-2** |"
+
+[[change]]
+file = "SKILL.md"
+reason = "压缩任务 03 加的 skill 根目录说明，意思不变，给入口腾出长度"
+before = '''
+This skill is installed at: `${CLAUDE_SKILL_DIR}`
+
+- Every `references/…`, `assets/…` and `scripts/…` path, here and in the files this skill points to, is relative to that directory.
+- `<SKILL_ROOT>` in a command stands for that directory. Substitute the actual path before running the command.
+- Workspace paths (`Exploration/…`, `outputs/…`, `verification/…`, `gates/…`, `logs/…`) are never relative to it.'''
+after = '''
+Installed at: `${CLAUDE_SKILL_DIR}`
+
+Every `references/…`, `assets/…` and `scripts/…` path, here and in the files this skill points to, is relative to it. In a command, replace `<SKILL_ROOT>` with it. Workspace paths such as `outputs/…` are not.'''
+
+[[change]]
+file = "SKILL.md"
+reason = "新增“从哪里继续”（规格同名一节）"
+before = '''
+## Pipeline Overview
+
+'''
+after = '''
+## Where to Continue
+
+New run: `## Welcome Message`, then `## Getting Started`. Otherwise, before every step:
+
+1. Read `state.json` and `logs/stage-log.md`.
+2. Go down the `## Pipeline Overview` table, skipping rows that the mode or a recorded decision rules out, to the first stage, gate or checkpoint without a valid record in `completed_stages`, `gate_results` or `human_decisions`. (`current_stage` cannot show 2a, 3b, 7a or 7b.) A FAIL with no decision is still open. A decision to re-run a stage voids older records from that stage on. If chosen, 7a runs before HiL-N1. Claims revised at HiL-6 go to Gate 4R.
+3. If records and workspace files disagree, list conflicts and possible resume points, then wait for the researcher. Never re-run or overwrite on your own.
+4. Read first. Stage: the common steps and its section in `references/stage-execution.md`, then its prompt. Gate: `references/gate-rules.md`, then its prompt. Checkpoint: its section in `references/checkpoints.md`. After Stage 10: `references/completion.md`.
+
+If a conversation is reopened without `/econ-theory --resume <workspace>`, ask the researcher to type it; protection hooks are off until then.
+
+## Pipeline Overview
+
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "闸门规则的其余部分已移走，这里只留压缩后也不能丢的部分，补上级标题和指路"
+before = "**If a gate fails a second time on the same stage,**"
+after = '''
+## Gate Limits
+
+Other gate rules and FT triggers: `references/gate-rules.md`.
+
+**If a gate fails a second time on the same stage,**'''
+
+[[change]]
+file = "SKILL.md"
+reason = "原文写 2b，那里是逐条核实引用；这个硬性停止写在 1b。同时改到新位置"
+before = "See Completion step 2b."
+after = "See `references/completion.md` step 1b."
+
+[[change]]
+file = "SKILL.md"
+reason = "CLAUDE.md 里的引用和结论规则，在前段留要点，全文在 standing-rules.md"
+before = '''
+## ⚠️ Standing Rule: Empirical Claims in Any Stage Output
+'''
+after = '''
+## Standing Rules: Citations and Claim Status
+
+These bind every output and reply. Full text, required before writing citations, propositions or the manuscript: `references/standing-rules.md`.
+
+- **Citations:** cite only if a web search in this session confirms title, authors, year, journal, volume, issue and pages. Otherwise mark it UNVERIFIED, leave it out and tell the researcher.
+- **Claims:** the status in `verification_record.json` decides where a claim may appear. `VERIFIED`, or `CONDITIONALLY VALID` with conditions stated: theorem-like environments. `NOT VERIFIED`: labelled conjecture in a remark or prose; no proved claim may depend on it. `NUMERICALLY SUPPORTED`: companion label, with grid and usability ratio. `INVALID`: nowhere. Only a gate raises a status above `NOT VERIFIED`; rewording a claim resets it.
+
+## ⚠️ Standing Rule: Empirical Claims in Any Stage Output
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "续跑不再直接重跑当前阶段：产物已存在时先问研究者"
+before = "re-run the current stage from the start (prior output may be incomplete)"
+after = "re-run the current stage from the start (prior output may be incomplete), unless its output exists: see step 3 of `## Where to Continue`"
+
+[[change]]
+file = "SKILL.md"
+reason = "下一步的判断方法以“从哪里继续”为准"
+before = "6. Continue the pipeline from the identified stage"
+after = "6. Continue from the step found in `## Where to Continue`"
+
+[[change]]
+file = "SKILL.md"
+reason = "“失败两次可带说明继续”和它的例外写在一起"
+before = "Present failure, allow researcher to proceed with caveat regardless"
+after = "Present failure, allow researcher to proceed with caveat regardless, except for a non-downgradable finding"
+
+[[change]]
+file = "SKILL.md"
+reason = "新增资料索引：阶段与闸门说明逐份列出，模型库只列目录和选用规则"
+before = '''
+## Welcome Message
+'''
+after = '''
+## Reference Index
+
+`references/prompts/<name>.md` (Gate 1b is in `02a`):
+
+```
+00-intake 01-puzzle-refinement 02-literature-positioning 02a-empirical-reality-check 03-persona-council 03b-canonical-model-match 04-model-primitives 05-assumption-audit 06-proposition-generator 07-proof-sketch 07a-formal-verification 07b-numerical-simulation 08-counterexample-finder 09-economic-interpretation 10-manuscript-skeleton
+gate-01-novelty-risk gate-02-model-coherence gate-02b-canonical-fit gate-02c-theory-lineage gate-03-non-triviality gate-04-proof-integrity gate-04b-numerical-integrity gate-04r-revision-regate gate-05-economic-meaning gate-06-math-review gate-ec-empirical-alignment
+ec-00-empirical-scope-lock ec-empirical-theory-map entailment-ledger mode-empirical-companion proof-code-independence verification-record
+```
+
+`references/model_library/`: Stage 3b reads every file. State fields: `references/state-fields.md`. Workspace files: `references/workspace-layout.md`.
+
+## Welcome Message
+'''
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "第二次失败的规则和硬性停止留在入口，这里留指路，避免只读本文件时漏掉例外"
+before = "If they loop back, re-run the indicated stage before continuing."
+after = '''
+If they loop back, re-run the indicated stage before continuing.
+
+This is the standard gate-failure protocol. Before offering `PROCEED WITH CAVEAT`, check the finding against `SKILL.md → Non-downgradable findings`. The rule for a second failure is in `SKILL.md → Gate Limits`, and two more stops are in `SKILL.md → Two additional HARD STOPs`.'''
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "收尾流程移到单独的文件"
+before = "(Gate 6 runs inside the Completion sequence, after"
+after = "(Gate 6 runs inside the Completion sequence, `references/completion.md`, after"
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "闸门清单原来跟在硬性停止后面、没有标题，拆开后补一个"
+before = "| Gate | Name | Prompt File | Runs After |"
+after = '''
+### Gate list
+
+| Gate | Name | Prompt File | Runs After |'''
+
+[[change]]
+file = "references/checkpoints.md"
+reason = "第三个人工检查点通过后先进入阶段 3b"
+before = "Accept the synthesis and proceed to Stage 4"
+after = "Accept the synthesis and proceed to Stage 3b"
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "工作区布局移到单独的文件"
+before = "(see the Workspace Layout for exact filenames)"
+after = "(see `references/workspace-layout.md` for exact filenames)"
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "第二个人工检查点放在闸门 1b 之后"
+before = "- Gate: **Gate 1** | HiL: **HiL-2**"
+after = "- Gate: **Gate 1** | HiL: none → proceed to Stage 2a"
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "第二个人工检查点放在闸门 1b 之后"
+before = "(Reality Fit Gate — defined inside `prompts/02a-empirical-reality-check.md`) | HiL: none"
+after = "(Reality Fit Gate — defined inside `prompts/02a-empirical-reality-check.md`) | HiL: **HiL-2**"
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "闸门 1b 之后先到第二个人工检查点"
+before = "SUPPORTED or WEAKLY SUPPORTED → proceed to Stage 3."
+after = "SUPPORTED or WEAKLY SUPPORTED → proceed to HiL-2."
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "硬性停止留在入口"
+before = "stops the pipeline here under the HARD STOP rule"
+after = "stops the pipeline here under `SKILL.md → Two additional HARD STOPs`"
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "收尾流程移到单独的文件"
+before = "see Completion step 3c)"
+after = "see `references/completion.md` step 3c)"
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "收尾流程移到单独的文件"
+before = "checked again at the Completion step 1b hard stop:"
+after = "checked again at the hard stop in `references/completion.md` step 1b:"
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "这段从入口移来，“this file”不再指全部说明"
+before = "every EC-mode instruction in this file and in the stage prompts is ignored"
+after = "every EC-mode instruction in `SKILL.md`, in the files under `references/` and in the stage prompts is ignored"
+
+[[change]]
+file = "references/state-fields.md"
+reason = "模式选择留在入口"
+before = "from the `## Mode Routing` resolution and"
+after = "from the `## Mode Routing` resolution in `SKILL.md` and"
+
+[[change]]
+file = "references/completion.md"
+reason = "样例 PDF 不在仓库里，去掉引用，排版要求以下面的代码为准"
+before = "Follow the style of the reference PDF (`260311_genetic_diversity_skill_formation_model_v3.pdf`) exactly:"
+after = "Follow this style exactly:"
+
+[[change]]
+file = "references/completion.md"
+reason = "排版规则文件不在仓库里，改指已有的排版要求"
+before = "See `feedback-pdf-style.md` in project memory for the complete style rules."
+after = "See `references/standing-rules.md → PDF Output Standard` for the style rules."
+
+[[change]]
+file = "references/completion.md"
+reason = "闸门规则移到单独的文件"
+before = "apply the standard gate-failure protocol and do NOT compile"
+after = "apply the standard gate-failure protocol (`references/gate-rules.md → Quality Gate Logic`) and do NOT compile"
+
+[[change]]
+file = "references/completion.md"
+reason = "阶段数统一：两个可选阶段都要计入"
+before = "13 (0–10 + 2a + 3b) [14 if Stage 7b ran] [+1 if Stage 0-EC ran]"
+after = "13 (0–10 + 2a + 3b) [+1 if Stage 7a ran] [+1 if Stage 7b ran] [+1 if Stage 0-EC ran]"
+
+[[change]]
+file = "references/standing-rules.md"
+reason = "从仓库规则变成 skill 的规则，标题和开头相应改写"
+before = '''
+# Project Rules — pAI-Econ-claude
+
+This file contains standing rules that apply to every conversation and every task
+in this repository. Read this file before doing any work.'''
+after = '''
+# Standing Rules
+
+This file contains standing rules that apply to every run of this skill.'''
+
+[[change]]
+file = "references/standing-rules.md"
+reason = "reliability_audit/ 不在仓库里，去掉引用"
+before = " The reliability analysis these came from lives in a local, untracked `reliability_audit/` directory, because it quotes an unpublished workspace in detail."
+after = ""
+
+[[change]]
+file = "references/standing-rules.md"
+reason = "样例 PDF 不在仓库里，去掉引用"
+before = '''
+Final PDFs for theoretical framework papers follow the style of
+`260311_genetic_diversity_skill_formation_model_v3.pdf`. Key rules:'''
+after = "Final PDFs for theoretical framework papers follow these key rules:"
+
+[[change]]
+file = "references/standing-rules.md"
+reason = "排版规则文件不在仓库里，去掉引用"
+before = '''
+
+
+See `memory/feedback-pdf-style.md` for complete style rules.'''
+after = ""
+
+[[change]]
+file = "references/prompts/gate-01-novelty-risk.md"
+reason = "闸门 1 之后是阶段 2a，第二个人工检查点在闸门 1b 之后"
+before = "Novelty risk is acceptable; proceed to HiL-2"
+after = "Novelty risk is acceptable; proceed to Stage 2a"
+
+[[change]]
+file = "references/prompts/gate-01-novelty-risk.md"
+reason = "闸门 1 之后是阶段 2a，第二个人工检查点在闸门 1b 之后"
+before = "flag specific concerns; proceed to HiL-2 with warnings"
+after = "flag specific concerns; proceed to Stage 2a and carry the warnings to HiL-2"
+
+[[change]]
+file = "references/prompts/gate-01-novelty-risk.md"
+reason = "闸门 1 之后是阶段 2a，不是阶段 3"
+before = '''[If PASS: "Proceed to Stage 3."]'''
+after = '''[If PASS: "Proceed to Stage 2a."]'''
+
+[[change]]
+file = "references/prompts/02a-empirical-reality-check.md"
+reason = "闸门 1b 之后先到第二个人工检查点"
+before = "The model fits the described real-world context. Proceed to Stage 3."
+after = "The model fits the described real-world context. Proceed to HiL-2."
+
+[[change]]
+file = "references/prompts/02a-empirical-reality-check.md"
+reason = "闸门 1b 之后先到第二个人工检查点"
+before = "Proceed to Stage 3 with this reframing documented."
+after = "Proceed to HiL-2 with this reframing documented."
+
+[[change]]
+file = "references/prompts/02a-empirical-reality-check.md"
+reason = "闸门 1b 之后先到第二个人工检查点"
+before = '''"None — proceed to Stage 3" if PASS'''
+after = '''"None — proceed to HiL-2" if PASS'''
+
+[[change]]
+file = "references/prompts/03-persona-council.md"
+reason = "第三个人工检查点通过后先进入阶段 3b"
+before = "Do NOT proceed to Stage 4 without researcher input"
+after = "Do NOT proceed to Stage 3b without researcher input"
+
+[[change]]
+file = "references/prompts/07b-numerical-simulation.md"
+reason = "人工检查点移到单独的文件"
+before = "an explicit choice at HiL-N1 (defined in `SKILL.md`)"
+after = "an explicit choice at HiL-N1 (defined in `references/checkpoints.md`)"
+
+[[change]]
+file = "references/prompts/07b-numerical-simulation.md"
+reason = "人工检查点移到单独的文件"
+before = "then present HiL-N3 (defined in `SKILL.md`)"
+after = "then present HiL-N3 (defined in `references/checkpoints.md`)"
+
+[[change]]
+file = "references/prompts/gate-03-non-triviality.md"
+reason = "闸门规则移到单独的文件"
+before = "in `SKILL.md -> Objective FAIL triggers`"
+after = "in `references/gate-rules.md -> Objective FAIL triggers`"
+
+[[change]]
+file = "references/prompts/gate-03-non-triviality.md"
+reason = "闸门规则移到单独的文件"
+before = "Any FAIL trigger from `SKILL.md` is live"
+after = "Any FAIL trigger from `references/gate-rules.md` is live"
+
+[[change]]
+file = "references/prompts/gate-04-proof-integrity.md"
+reason = "闸门规则移到单独的文件"
+before = "per `SKILL.md → Recording a downgrade`"
+after = "per `references/gate-rules.md → Recording a downgrade`"
+
+[[change]]
+file = "references/prompts/gate-04-proof-integrity.md"
+reason = "闸门规则移到单独的文件"
+before = "in `SKILL.md → Objective FAIL triggers`"
+after = "in `references/gate-rules.md → Objective FAIL triggers`"
+
+[[change]]
+file = "references/prompts/gate-04-proof-integrity.md"
+reason = "闸门规则移到单独的文件"
+before = "Any FAIL trigger from `SKILL.md` is live"
+after = "Any FAIL trigger from `references/gate-rules.md` is live"
+
+[[change]]
+file = "references/prompts/gate-04b-numerical-integrity.md"
+reason = "闸门规则移到单独的文件"
+before = "in `SKILL.md → Objective FAIL triggers`"
+after = "in `references/gate-rules.md → Objective FAIL triggers`"
+
+[[change]]
+file = "references/prompts/gate-04r-revision-regate.md"
+reason = "闸门规则移到单独的文件"
+before = "in `SKILL.md → Objective FAIL triggers`"
+after = "in `references/gate-rules.md → Objective FAIL triggers`"
+
+[[change]]
+file = "references/prompts/gate-04r-revision-regate.md"
+reason = "闸门规则移到单独的文件"
+before = "in `SKILL.md → Quality Gate Logic`"
+after = "in `references/gate-rules.md → Quality Gate Logic`"
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "闸门规则移到单独的文件"
+before = "in `SKILL.md → Objective FAIL triggers`"
+after = "in `references/gate-rules.md → Objective FAIL triggers`"
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "闸门规则移到单独的文件"
+before = "per `SKILL.md → Recording a downgrade`"
+after = "per `references/gate-rules.md → Recording a downgrade`"
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "这条规则在阶段 10 的执行说明里，已随之移走"
+before = "from `SKILL.md → Claim status inclusion rule`"
+after = '''from `references/stage-execution.md → Stage 10`, under "Claim status inclusion rule"'''
+
+[[change]]
+file = "references/prompts/gate-ec-empirical-alignment.md"
+reason = "闸门规则移到单独的文件"
+before = "standard gate-failure protocol from `SKILL.md`:"
+after = "standard gate-failure protocol from `references/gate-rules.md → Quality Gate Logic`:"
+
+[[change]]
+file = "references/prompts/08-counterexample-finder.md"
+reason = "写明是入口里的哪一节"
+before = "per the HARD STOP in `SKILL.md`"
+after = "per `SKILL.md → Two additional HARD STOPs`"

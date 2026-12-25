@@ -140,7 +140,7 @@ A CORE claim whose entry against the new text is `SEARCH NOT PERFORMED` **may no
 
 ## Verdict Rules
 
-**⚠️ Precedence.** The FAIL triggers in `SKILL.md → Objective FAIL triggers` take precedence over the arithmetic below. No verdict above FAIL may be issued while any trigger is live.
+**⚠️ Precedence.** The FAIL triggers in `references/gate-rules.md → Objective FAIL triggers` take precedence over the arithmetic below. No verdict above FAIL may be issued while any trigger is live.
 
 **PASS:**
 - No FAIL trigger live
@@ -157,7 +157,7 @@ A CORE claim whose entry against the new text is `SEARCH NOT PERFORMED` **may no
 
 There is no CONDITIONAL PASS at this gate. The scope is a handful of claims whose text is new, every check on them is cheap, and a conditional verdict here would carry an unresolved condition into the manuscript with no later gate holding the claim text to account other than Gate 6, which is the reader this gate exists to stop relying on.
 
-**On FAIL:** the standard gate-failure protocol in `SKILL.md → Quality Gate Logic` applies. Recommended loopback: **Stage 8** when the resolution itself was wrong (R6 FAIL, or an R4 FAIL introduced by the revision), **Stage 6** when the claim needs restating from the model (R2, R3, R5 FAIL). On a second FAIL on the same claim, `PROCEED WITH CAVEAT` remains unavailable for a non-downgradable class except in the variant that discloses the finding in the manuscript at that result.
+**On FAIL:** the standard gate-failure protocol in `references/gate-rules.md → Quality Gate Logic` applies. Recommended loopback: **Stage 8** when the resolution itself was wrong (R6 FAIL, or an R4 FAIL introduced by the revision), **Stage 6** when the claim needs restating from the model (R2, R3, R5 FAIL). On a second FAIL on the same claim, `PROCEED WITH CAVEAT` remains unavailable for a non-downgradable class except in the variant that discloses the finding in the manuscript at that result.
 
 **Every WARNING raised here becomes an OPEN obligation** in `verification_record.json → unresolved_issues`, with a `discharge_condition` and `blocks_manuscript` set.
 

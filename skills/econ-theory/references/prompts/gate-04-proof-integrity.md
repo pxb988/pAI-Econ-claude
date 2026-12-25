@@ -124,7 +124,7 @@ For each proof sketch, identify the load-bearing displayed equations: first-orde
 - **WARNING:** A discrepancy exists but traces to a notation or normalization difference; document the reconciliation
 - **FAIL:** A step yields a different sign, coefficient, or functional form under independent re-derivation
 
-**On classifying a discrepancy.** A different functional form on a load-bearing result is a FAIL, including when the result's *defining property* is unaffected and the downstream uses rely only on that property. Where you judge that such a discrepancy should not fail the gate, that is a downgrade: record the trigger in `gate_decision.fail_conditions_hit`, record the downgrade with its rationale, and present it for approval per `SKILL.md → Recording a downgrade`. Do not resolve it by reclassifying it inside your own reasoning.
+**On classifying a discrepancy.** A different functional form on a load-bearing result is a FAIL, including when the result's *defining property* is unaffected and the downstream uses rely only on that property. Where you judge that such a discrepancy should not fail the gate, that is a downgrade: record the trigger in `gate_decision.fail_conditions_hit`, record the downgrade with its rationale, and present it for approval per `references/gate-rules.md → Recording a downgrade`. Do not resolve it by reclassifying it inside your own reasoning.
 
 ### Check 8 — Entailment
 
@@ -142,7 +142,7 @@ Where a link `FAIL` is a claim contradicted by an expression this gate verified,
 
 ## Verdict Rules
 
-**⚠️ Precedence.** The FAIL triggers in `SKILL.md → Objective FAIL triggers` take precedence over the arithmetic below. No verdict above FAIL may be issued while any trigger is live. The WARNING counts are a secondary path to CONDITIONAL PASS and never a path past a trigger.
+**⚠️ Precedence.** The FAIL triggers in `references/gate-rules.md → Objective FAIL triggers` take precedence over the arithmetic below. No verdict above FAIL may be issued while any trigger is live. The WARNING counts are a secondary path to CONDITIONAL PASS and never a path past a trigger.
 
 **PASS:**
 - No FAIL trigger live
@@ -164,7 +164,7 @@ Where a link `FAIL` is a claim contradicted by an expression this gate verified,
 - Every OPEN obligation listed with its discharge condition
 
 **FAIL:**
-- Any FAIL trigger from `SKILL.md` is live
+- Any FAIL trigger from `references/gate-rules.md` is live
 - Check 1 fails for any CORE proposition
 - Check 2 or 3 FAILs for any CORE proposition
 - Check 4 FAILs (FALSE_RISK is the entire argument for a CORE proposition)
