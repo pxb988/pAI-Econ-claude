@@ -403,4 +403,4 @@ For each result-breaking counterexample, decide:
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 
-**Every resolution chosen here produces a revised claim, and a revised claim is a new claim.** State plainly at this checkpoint that `MODIFY ASSUMPTION`, `WEAKEN CLAIM` and a split each create a new ID at `NOT VERIFIED`, that nothing verified about the old text carries forward, and that **Gate 4R runs immediately after this checkpoint** on exactly those claims. The researcher is choosing a resolution and a re-check, so the cost is visible before the choice.
+**Every resolution chosen here produces a revised claim, and a revised claim is a new claim.** State plainly at this checkpoint that `MODIFY ASSUMPTION`, `WEAKEN CLAIM` and a split each create a new ID at `NOT VERIFIED`, that nothing verified about the old text carries forward, and that **Gate 4R runs immediately after this checkpoint** on exactly those claims. The researcher is choosing a resolution and a re-check, so the cost is visible before the choice. Claims whose text did not change then go through the Gate 4 status pass, which weighs the search just done.

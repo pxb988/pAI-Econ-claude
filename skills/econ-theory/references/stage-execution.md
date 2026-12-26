@@ -8,7 +8,7 @@ For each stage:
 5. Write output to `outputs/<filename>.md`
 6. Append a structured entry to `logs/stage-log.md`:
    `[STAGE N — Stage Name] <ISO timestamp> | completed`
-7. Update `state.json`: set `current_stage`, append to `completed_stages`, update `last_checkpoint`
+7. Update `state.json`: set `current_stage`, append to `completed_stages`, update `last_checkpoint`. Fields: `references/state-fields.md`
 7b. If the stage writes claim-level fields (Stages 6, 7, 7b, 8), update `verification_record.json` per `references/prompts/verification-record.md`. Stage 6 creates the entries; later stages amend them. A stage never raises a claim's `proof_status`.
 
 8. If a gate follows: **first** read every OPEN obligation in `verification_record.json → unresolved_issues` for the claims in scope and record each as `DISCHARGED` with an evidence path or `STILL OPEN`. Then read the gate prompt file, evaluate the output, write the gate result to the matching file under `gates/` (see `references/workspace-layout.md` for exact filenames), and write `proof_status`, `entailment_ledger`, `support_checklist` and `gate_decision` back to `verification_record.json`.
@@ -231,7 +231,7 @@ Log every decision: `[HiL-N1 — Numerical Simulation Decision] <ts> | researche
 - Prompt: `references/prompts/08-counterexample-finder.md`
 - Output: `outputs/counterexamples_and_edge_cases.md`
 - Inputs: `outputs/candidate_propositions.md`, `outputs/proof_sketches.md`, `outputs/assumption_audit.md`; **plus, if Stage 7b ran:** `outputs/numerical_simulation_report.md` (the "Handoff to Stage 8" block) and `outputs/numerical_results/`
-- Gate: **Gate 4R** (after HiL-6, on revised claims only) | HiL: **HiL-6**
+- Gate: **Gate 4R** (after HiL-6, on revised claims only), then the **Gate 4 status pass** (every other claim) | HiL: **HiL-6**
 - Write one `counterexample_tests` entry per claim to `verification_record.json`, each `COUNTEREXAMPLE FOUND` (with the instance and a check that every stated hypothesis holds at it), `NO COUNTEREXAMPLE FOUND` (with the search space stated), or `SEARCH NOT PERFORMED` (with a reason). A skipped search is recorded rather than omitted. Direct the attempts at whatever the Entailment Ledger flagged: an L3 `FAIL` means construct the equality configuration; an L5 `FAIL` means set the factor to zero; a `MISSING` S1 means place a zero-density interval at the threshold; a `MISSING` S2 means insert a gap in the support.
 - **⚠️ Every CORE claim gets one executable search attempt**, numeric (a script under `verification/counterexamples/<claim_id>.py` that instantiates the model, evaluates every stated hypothesis at the instance, and evaluates the conclusion) or symbolic (a written construction with the same three parts). Prose reasoning about whether a counterexample might exist does not satisfy it. The attempt is aimed at the flag the ledger raised, per the mapping table in the prompt file. `SEARCH NOT PERFORMED` on a CORE claim is a permitted and recorded outcome, and it caps that claim at `CONDITIONALLY VALID` at every later gate.
 - Verification code written here may not import from `outputs/numerical_code/`; see `references/prompts/proof-code-independence.md`.
@@ -247,11 +247,17 @@ Log every decision: `[HiL-N1 — Numerical Simulation Decision] <ts> | researche
 - Verdict is PASS or FAIL. On FAIL the loopback is Stage 8 (the resolution was wrong) or Stage 6 (the claim needs restating from the model)
 - Record the verdict in `state.json → gate_results.gate_4r` and the per-claim statuses in `verification_record.json`
 
+### Gate 4 Status Pass (after HiL-6 and Gate 4R, before Stage 9)
+- Rules: `references/prompts/gate-04-proof-integrity.md → After Stage 8: Status Pass`
+- Output: a `## Status pass after Stage 8` section added to `gates/gate-04-proof-integrity.md`, and the statuses in `verification_record.json`
+- Why: Gate 4 ran before the counterexample search that `VERIFIED` requires, so without this pass an unchanged claim would stay at `NOT VERIFIED` however complete its evidence now is
+- Log: `[GATE 4 — Status Pass] <ts> | <P_id: status>, …`. This line is the only record that the pass ran; `gate_results.gate_4` keeps its verdict. A return to HiL-6 or an earlier step voids the line
+
 ### Stage 9 — Economic Interpretation
 - Prompt: `references/prompts/09-economic-interpretation.md`
 - Output: `outputs/economic_interpretation.md`
 - Inputs: `outputs/candidate_propositions.md`, `outputs/proof_sketches.md`, `outputs/counterexamples_and_edge_cases.md`, `outputs/model_primitives.md`
-- Entry condition: **Gate 4R is not FAIL.** A claim still at `INVALID` stops the pipeline here under `SKILL.md → Two additional HARD STOPs`
+- Entry condition: **Gate 4R is not FAIL**, and the log has a current `[GATE 4 — Status Pass]` line. A claim still at `INVALID` stops the pipeline here under `SKILL.md → Two additional HARD STOPs`
 - Gate: **Gate 5** | HiL: none → proceed to Stage 10
 - **EC mode:** also read the "Empirical-Companion Mode Addendum" at the end of the prompt file, and apply it.
 - ⚠️ Same citation rule as Stage 6: only VERIFIED citations (from `literature_positioning.md` or freshly web-verified in this session) may appear in `economic_interpretation.md`.

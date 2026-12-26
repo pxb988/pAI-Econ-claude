@@ -1,0 +1,187 @@
+# 任务 11 的有意改动：反例搜索做完后，闸门 4 给没改写过的命题补判一次状态。
+# 原流程要求先有搜索结果才能记为“已证明”，搜索却排在闸门 4 之后，没改写的命题因此一直停在 NOT VERIFIED，写论文前必被拦下。
+# 格式见 AGENTS.md 的“有意改动清单”。
+
+[[change]]
+file = "SKILL.md"
+reason = "阶段总表：补判排在 4R 之后、阶段 9 之前"
+before = '''
+**Gate 4R** (after HiL-6, on revised claims only)'''
+after = '''
+**Gate 4R** (after HiL-6, on revised claims only), then **Gate 4 status pass**'''
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符：这句指路移到 stage-execution.md 通用步骤第 7 步"
+before = '''
+ State fields: `references/state-fields.md`.'''
+after = '''
+'''
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符：这份文件里就有 FT 编号表"
+before = '''
+Gate: `references/gate-rules.md` (also FT triggers), then its prompt.'''
+after = '''
+Gate: `references/gate-rules.md`, then its prompt.'''
+
+[[change]]
+file = "SKILL.md"
+reason = "续做时要知道补判有没有做过；它只记在日志里，不在状态文件里加字段"
+before = '''
+Claims revised at HiL-6 go to Gate 4R.'''
+after = '''
+Claims revised at HiL-6 go to Gate 4R. Then the Gate 4 status pass covers the rest (see log).'''
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "阶段 8 的下一步要写全"
+before = '''
+- Gate: **Gate 4R** (after HiL-6, on revised claims only) | HiL: **HiL-6**'''
+after = '''
+- Gate: **Gate 4R** (after HiL-6, on revised claims only), then the **Gate 4 status pass** (every other claim) | HiL: **HiL-6**'''
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "新增补判这一步，并把它设为阶段 9 的进入条件"
+before = '''
+### Stage 9 — Economic Interpretation
+'''
+after = '''
+### Gate 4 Status Pass (after HiL-6 and Gate 4R, before Stage 9)
+- Rules: `references/prompts/gate-04-proof-integrity.md → After Stage 8: Status Pass`
+- Output: a `## Status pass after Stage 8` section added to `gates/gate-04-proof-integrity.md`, and the statuses in `verification_record.json`
+- Why: Gate 4 ran before the counterexample search that `VERIFIED` requires, so without this pass an unchanged claim would stay at `NOT VERIFIED` however complete its evidence now is
+- Log: `[GATE 4 — Status Pass] <ts> | <P_id: status>, …`. This line is the only record that the pass ran; `gate_results.gate_4` keeps its verdict. A return to HiL-6 or an earlier step voids the line
+
+### Stage 9 — Economic Interpretation
+'''
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "补判没记录就不进入阶段 9"
+before = '''
+- Entry condition: **Gate 4R is not FAIL.** A claim'''
+after = '''
+- Entry condition: **Gate 4R is not FAIL**, and the log has a current `[GATE 4 — Status Pass]` line. A claim'''
+
+[[change]]
+file = "references/prompts/gate-04-proof-integrity.md"
+reason = "补判的范围、依据和禁止事项"
+before = '''
+and the flags this gate's Check 8 raised are what it is aimed at.
+'''
+after = '''
+and the flags this gate's Check 8 raised are what it is aimed at.
+
+## After Stage 8: Status Pass
+
+Once HiL-6 and Gate 4R leave no decision open, finish the assignment above with Stage 8's search on record. This is not a second run of the gate: Checks 1–8 and the verdict stand.
+
+1. **Scope:** every claim still in use that Gate 4R's scope list leaves out. Recompute each `claim_text_sha256`; a changed text belongs to Gate 4R. So does a claim that a boundary accepted at HiL-6 breaks as worded, since its text has to change. A claim at `INVALID`, superseded or discarded keeps the status it has.
+2. **Evidence:** go through the minimum evidence for `VERIFIED` item by item, reading each from `verification_record.json` and the files it names. The search item is Stage 8's entry against the current text. The independence item covers the derivation and the search script: grade them by `references/prompts/proof-code-independence.md` §3 and record the grade if no earlier step did.
+3. **Status:** assign by the definitions in `references/prompts/verification-record.md → Claim status vocabulary`, unchanged. The ceilings hold too: those for `independence_grade` I2, I3 and I4, and `CONDITIONALLY VALID` for a CORE claim at `SEARCH NOT PERFORMED`. A claim short of the evidence stays `NOT VERIFIED`; name the missing item.
+4. **Dependencies:** follow `depends_on` and assign the claims relied on first. A claim that relies on one at `NOT VERIFIED` or `INVALID`, or on a discarded one, stays `NOT VERIFIED`.
+5. `NO COUNTEREXAMPLE FOUND` supplies that one item. It is no reason to raise a claim whose other evidence is incomplete, and it makes up for none of it. Do not raise a claim because the manuscript is blocked: `references/completion.md` step 1b exists to stop there.
+6. **Record:** per claim, the new status, its conditions, the search relied on and any missing item, in the gate file and the record. Then write the log line given in `references/stage-execution.md → Gate 4 Status Pass (after HiL-6 and Gate 4R, before Stage 9)`.
+'''
+
+[[change]]
+file = "references/prompts/gate-04r-revision-regate.md"
+reason = "4R 之后先补判，再进阶段 9"
+before = '''
+with `NOT RUN — no revised claims` and proceed to Stage 9.'''
+after = '''
+with `NOT RUN — no revised claims` and proceed to the Gate 4 status pass (`references/prompts/gate-04-proof-integrity.md → After Stage 8: Status Pass`), then Stage 9.'''
+
+[[change]]
+file = "references/prompts/gate-04r-revision-regate.md"
+reason = "4R 之后先补判，再进阶段 9"
+before = '''
+[If PASS: "Proceed to Stage 9."]'''
+after = '''
+[If PASS: "Proceed to the Gate 4 status pass, then Stage 9."]'''
+
+[[change]]
+file = "references/prompts/gate-04r-revision-regate.md"
+reason = "4R 之后先补判，再进阶段 9"
+before = '''
+"No claim text changed after Gate 4. Proceed to Stage 9."'''
+after = '''
+"No claim text changed after Gate 4. Proceed to the Gate 4 status pass, then Stage 9."'''
+
+[[change]]
+file = "references/completion.md"
+reason = "写论文前的兜底：漏做了补判（例如从旧版本续做）就先补，不拿过时的状态去拦研究者"
+before = '''
+   Read `verification_record.json` and compute three counts:
+'''
+after = '''
+   If `logs/stage-log.md` has no current `[GATE 4 — Status Pass]` line and there is no `outputs/manuscript.tex` that still counts (see **Resuming here**), run that pass first: `references/prompts/gate-04-proof-integrity.md → After Stage 8: Status Pass`. A claim already decided at this step keeps its decision.
+
+   Read `verification_record.json` and compute three counts:
+'''
+
+[[change]]
+file = "references/state-fields.md"
+reason = "旧工作区没做过补判，不退回去，到写论文前再补"
+before = '''
+This is about missing keys. A key'''
+after = '''
+The Gate 4 status pass has no key in any version; its record is its log line. A run already past Stage 9 without one does it at `references/completion.md` step 1b.
+
+This is about missing keys. A key'''
+
+[[change]]
+file = "references/prompts/verification-record.md"
+reason = "补判也会写状态，列进谁写什么"
+before = '''
+| Gate 4R | the same fields,'''
+after = '''
+| Gate 4 status pass | `proof_status` and its conditions, once Stage 8's search is on record, for every claim outside Gate 4R's scope |
+| Gate 4R | the same fields,'''
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "闸门说明里写明闸门 4 分两次给状态"
+before = '''
+**Gate 4R scope:** Gate 4R runs'''
+after = '''
+**Gate 4 status pass:** after HiL-6 and Gate 4R, and before Stage 9, Gate 4 assigns statuses again with the counterexample search on record. The standard of evidence and the Gate 4 verdict do not change. Scope and rules: `references/prompts/gate-04-proof-integrity.md → After Stage 8: Status Pass`.
+
+**Gate 4R scope:** Gate 4R runs'''
+
+[[change]]
+file = "references/checkpoints.md"
+reason = "研究者选择时知道没改写的命题也会重新给状态"
+before = '''
+The researcher is choosing a resolution and a re-check, so the cost is visible before the choice.'''
+after = '''
+The researcher is choosing a resolution and a re-check, so the cost is visible before the choice. Claims whose text did not change then go through the Gate 4 status pass, which weighs the search just done.'''
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = '''
+(`current_stage` cannot show stages like 2a.)'''
+after = '''
+(`current_stage` omits stages like 2a.)'''
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "接住从入口移来的指路"
+before = '''
+append to `completed_stages`, update `last_checkpoint`
+'''
+after = '''
+append to `completed_stages`, update `last_checkpoint`. Fields: `references/state-fields.md`
+'''
+
+[[change]]
+file = "references/prompts/gate-04r-revision-regate.md"
+reason = "原句只说闸门 4 的结论有效，补上状态由补判给"
+before = '''
+Claims outside the scope list are not re-checked here. Their Gate 4 decision stands.'''
+after = '''
+Claims outside the scope list are not re-checked here. Their Gate 4 decision stands, and the Gate 4 status pass assigns their status.'''

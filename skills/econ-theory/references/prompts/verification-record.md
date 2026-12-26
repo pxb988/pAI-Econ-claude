@@ -30,6 +30,7 @@ Three properties matter.
 | Stage 7b | fills `numerical_checks` including `independence_grade`, `grid`, `regime_matrix` |
 | Stage 8 | fills `counterexample_tests`, one entry per claim against its current text; may set `proof_status: "INVALID"` on a valid counterexample. A claim it rewrites gets a new ID at `NOT VERIFIED` |
 | Gates 3, 4, 4b, 6 | fill `entailment_ledger`, `support_checklist`, `gate_decision`; set `proof_status`; open and discharge `unresolved_issues` |
+| Gate 4 status pass | `proof_status` and its conditions, once Stage 8's search is on record, for every claim outside Gate 4R's scope |
 | Gate 4R | the same fields, on revised claims only: every claim whose `claim_text_sha256` differs from the value at its last `gate_decision`, every claim created by a HiL-6 or HiL-N3 resolution, and every claim depending on one of those |
 
 `state.json → active_propositions` stays a list of claim IDs and indexes into this file, so `--resume` on a workspace created before this record existed keeps working. **A workspace with no `verification_record.json` is read as every claim at `NOT VERIFIED`.**

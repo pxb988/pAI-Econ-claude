@@ -30,9 +30,9 @@ This gate runs on **revised claims only**. Build the scope list mechanically, be
 
 A split proposition's regimes are **separate claims**, each with its own ID and its own entry, and each is checked separately. A claim restated in parts is one claim per part.
 
-**If the scope list is empty**, write the verdict file with `NOT RUN — no revised claims` and proceed to Stage 9. This gate then costs nothing, which is the intended behavior on a clean run.
+**If the scope list is empty**, write the verdict file with `NOT RUN — no revised claims` and proceed to the Gate 4 status pass (`references/prompts/gate-04-proof-integrity.md → After Stage 8: Status Pass`), then Stage 9. This gate then costs nothing, which is the intended behavior on a clean run.
 
-Claims outside the scope list are not re-checked here. Their Gate 4 decision stands.
+Claims outside the scope list are not re-checked here. Their Gate 4 decision stands, and the Gate 4 status pass assigns their status.
 
 ## Before evaluating: the obligation preamble
 
@@ -207,9 +207,9 @@ Write the gate result to `gates/gate-04r-revision-regate.md`:
 [each with the obligation ID it became]
 
 **Recommended action:**
-[If PASS: "Proceed to Stage 9."]
+[If PASS: "Proceed to the Gate 4 status pass, then Stage 9."]
 [If FAIL: "Return to Stage 8 (resolution was wrong) or Stage 6 (claim needs restating). Specific issue: …"]
-[If NOT RUN: "No claim text changed after Gate 4. Proceed to Stage 9."]
+[If NOT RUN: "No claim text changed after Gate 4. Proceed to the Gate 4 status pass, then Stage 9."]
 ```
 
 ---

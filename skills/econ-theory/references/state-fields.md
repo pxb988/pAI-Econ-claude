@@ -30,6 +30,8 @@ A workspace made by an earlier version lacks the keys added since, and its run n
 2. **Recorded nowhere, but a later step in `SKILL.md → Pipeline Overview` has a record** (HiL-N1 is later than HiL-7a, a gate later than its stage): the run went past this step before it existed. Stage 2a came with `gate_1b`, and Stage 3b with `gate_2b`: if the key is missing, treat the stage the same way. Do not go back or ask, and do not fill in a decision nobody made. Say in one line which steps this version added and that the researcher can still ask for them.
 3. **Recorded nowhere, and nothing later is recorded:** this is the next step. Run it or ask as usual.
 
+The Gate 4 status pass has no key in any version; its record is its log line. A run already past Stage 9 without one does it at `references/completion.md` step 1b.
+
 This is about missing keys. A key that is present but `null` while later steps have records or outputs is a conflict: step 3 of `SKILL.md → Where to Continue`. So is a workspace with outputs from later stages and no record of any stage. A missing `gate_4r` follows its own rule above.
 
 No `pdf_generation` key: earlier versions set `finished` before compiling, so `"finished": true` alone does not show that there is a PDF. If `finished` is `true` and `outputs/manuscript.pdf` exists, the run is finished: say so and change nothing. If `finished` is `true` and there is no PDF, follow **Resuming here** in `references/completion.md`.

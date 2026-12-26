@@ -33,9 +33,9 @@ Start folder, where Claude Code was started: `${CLAUDE_PROJECT_DIR}`
 New run: `## Welcome Message`, then `## Getting Started`. `--resume`: `## Resume Protocol` first. Before every step:
 
 1. Read `state.json` and `logs/stage-log.md`.
-2. Go down the `## Pipeline Overview` table, skipping rows that the mode or a recorded decision rules out, to the first stage, gate or checkpoint without a valid record in `completed_stages`, `gate_results` or `human_decisions`. (`current_stage` cannot show stages like 2a.) A FAIL with no decision is still open. A decision to re-run a stage voids older records and files from that stage on, gates and checkpoints included. Steps an older workspace lacks keys for but went past are not owed: `references/state-fields.md → Older Workspaces`. After MAIN or SELECT, 7a runs before HiL-N1 unless it already ended. Claims revised at HiL-6 go to Gate 4R.
+2. Go down the `## Pipeline Overview` table, skipping rows that the mode or a recorded decision rules out, to the first stage, gate or checkpoint without a valid record in `completed_stages`, `gate_results` or `human_decisions`. (`current_stage` omits stages like 2a.) A FAIL with no decision is still open. A decision to re-run a stage voids older records and files from that stage on, gates and checkpoints included. Steps an older workspace lacks keys for but went past are not owed: `references/state-fields.md → Older Workspaces`. After MAIN or SELECT, 7a runs before HiL-N1 unless it already ended. Claims revised at HiL-6 go to Gate 4R. Then the Gate 4 status pass covers the rest (see log).
 3. If records and files disagree, list conflicts and possible resume points, then wait for the researcher. Never re-run or overwrite unasked.
-4. Read first. Stage: common steps and its section in `references/stage-execution.md`, then its prompt. Gate: `references/gate-rules.md` (also FT triggers), then its prompt. Checkpoint: its section in `references/checkpoints.md`. After Stage 10: `references/completion.md`.
+4. Read first. Stage: common steps and its section in `references/stage-execution.md`, then its prompt. Gate: `references/gate-rules.md`, then its prompt. Checkpoint: its section in `references/checkpoints.md`. After Stage 10: `references/completion.md`.
 
 Once a workspace is open, end every message that waits for the researcher with, path filled in: "If you reopen this conversation, first type `/econ-theory --resume <workspace>`; protection is off until then." To a bare “继续” or "continue", reply with that line first, then the open options.
 
@@ -56,7 +56,7 @@ Once a workspace is open, end every message that waits for the researcher with, 
 | 7 | Proof Sketch | proof_sketches.md | **Gate 4** | **HiL-7a** (7a decision), then **HiL-N1** (7b decision) |
 | **7a** | **Formal Verification — Lean (OPTIONAL — user opt-in only)** | lean_verification_report.md | — (feeds Gate 4 / Gate 6 evidence) | **HiL-7a** + **FORMALIZATION APPROVAL ★ HARD STOP** |
 | **7b** | **Numerical Simulation (OPTIONAL — user opt-in only)** | numerical_simulation_report.md | **Gate 4b** | **HiL-N2 + HiL-N3** |
-| 8 | Counterexample Finder | counterexamples_and_edge_cases.md | **Gate 4R** (after HiL-6, on revised claims only) | **HiL-6** |
+| 8 | Counterexample Finder | counterexamples_and_edge_cases.md | **Gate 4R** (after HiL-6, on revised claims only), then **Gate 4 status pass** | **HiL-6** |
 | 9 | Economic Interpretation | economic_interpretation.md | **Gate 5** | — |
 | 10 | Manuscript Skeleton | manuscript_skeleton.md | **Gate 6** (on manuscript.tex, before pdflatex) | ✓ DONE |
 
@@ -138,7 +138,7 @@ gate-01-novelty-risk gate-02-model-coherence gate-02b-canonical-fit gate-02c-the
 ec-00-empirical-scope-lock ec-empirical-theory-map entailment-ledger mode-empirical-companion proof-code-independence verification-record
 ```
 
-`references/model_library/`: Stage 3b reads every file. State fields: `references/state-fields.md`.
+`references/model_library/`: Stage 3b reads every file.
 
 ## Welcome Message
 

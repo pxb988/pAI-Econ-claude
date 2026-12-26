@@ -182,6 +182,17 @@ A claim missing any of those stays `NOT VERIFIED` or becomes `CONDITIONALLY VALI
 
 `counterexample_tests` performed means an entry against the claim's current text with a stated search space. A CORE claim whose entry is `SEARCH NOT PERFORMED`, or which has no entry, may reach `CONDITIONALLY VALID` and may not reach `VERIFIED`. The required search is specified in `references/prompts/08-counterexample-finder.md → Required executable search`, and the flags this gate's Check 8 raised are what it is aimed at.
 
+## After Stage 8: Status Pass
+
+Once HiL-6 and Gate 4R leave no decision open, finish the assignment above with Stage 8's search on record. This is not a second run of the gate: Checks 1–8 and the verdict stand.
+
+1. **Scope:** every claim still in use that Gate 4R's scope list leaves out. Recompute each `claim_text_sha256`; a changed text belongs to Gate 4R. So does a claim that a boundary accepted at HiL-6 breaks as worded, since its text has to change. A claim at `INVALID`, superseded or discarded keeps the status it has.
+2. **Evidence:** go through the minimum evidence for `VERIFIED` item by item, reading each from `verification_record.json` and the files it names. The search item is Stage 8's entry against the current text. The independence item covers the derivation and the search script: grade them by `references/prompts/proof-code-independence.md` §3 and record the grade if no earlier step did.
+3. **Status:** assign by the definitions in `references/prompts/verification-record.md → Claim status vocabulary`, unchanged. The ceilings hold too: those for `independence_grade` I2, I3 and I4, and `CONDITIONALLY VALID` for a CORE claim at `SEARCH NOT PERFORMED`. A claim short of the evidence stays `NOT VERIFIED`; name the missing item.
+4. **Dependencies:** follow `depends_on` and assign the claims relied on first. A claim that relies on one at `NOT VERIFIED` or `INVALID`, or on a discarded one, stays `NOT VERIFIED`.
+5. `NO COUNTEREXAMPLE FOUND` supplies that one item. It is no reason to raise a claim whose other evidence is incomplete, and it makes up for none of it. Do not raise a claim because the manuscript is blocked: `references/completion.md` step 1b exists to stop there.
+6. **Record:** per claim, the new status, its conditions, the search relied on and any missing item, in the gate file and the record. Then write the log line given in `references/stage-execution.md → Gate 4 Status Pass (after HiL-6 and Gate 4R, before Stage 9)`.
+
 ---
 
 ## Output Format

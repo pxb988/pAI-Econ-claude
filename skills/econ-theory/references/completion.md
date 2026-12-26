@@ -7,6 +7,8 @@ When Stage 10 completes:
 
 1b. **⚠️ CLAIM STATUS HARD STOP — mandatory before `manuscript.tex` is written.**
 
+   If `logs/stage-log.md` has no current `[GATE 4 — Status Pass]` line and there is no `outputs/manuscript.tex` that still counts (see **Resuming here**), run that pass first: `references/prompts/gate-04-proof-integrity.md → After Stage 8: Status Pass`. A claim already decided at this step keeps its decision.
+
    Read `verification_record.json` and compute three counts:
 
    - CORE claims at `NOT VERIFIED`
