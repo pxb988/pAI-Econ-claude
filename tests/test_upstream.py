@@ -3,6 +3,7 @@
 合并他的新版本后，这里会指出留在旧位置的文件，以及还没有人工移植的改动。
 """
 
+import re
 import subprocess
 import unittest
 
@@ -61,6 +62,13 @@ class EveryOriginalFileHasAPlace(unittest.TestCase):
             with self.subTest(path):
                 self.assertEqual(git("rev-parse", f"{COMMIT}:{path}").decode().strip(), reviewed,
                                  f"原作者改了 {path}。人工移植完，再更新 baseline.toml 的 [hand_ported]")
+
+    def test_the_table_in_agents_md_covers_every_moved_or_deleted_file(self):
+        rules = (REPO / "AGENTS.md").read_text(encoding="utf-8")
+        table = re.search(r"^\| 原位置 \|.*\n(?:\|.*\n)+", rules, re.M)[0]
+        listed = " ".join(row.split("|")[1] for row in table.splitlines()[2:])
+        by_hand = names("ls-tree", "-r", "-z", "--name-only", COMMIT, *HAND_PORTED)
+        self.assertEqual(sorted(p for p in {*MOVES, *SPLIT, *by_hand} - {"LICENSE"} if f"`{p}`" not in listed), [])
 
 
 class ReadmeOnlyGainsATop(unittest.TestCase):
