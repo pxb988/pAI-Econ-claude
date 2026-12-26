@@ -10,6 +10,12 @@ commit = "3ee548b214095510715094a6376d9364641069fb"
 "lean_verification/" = "scripts/lean_verification/"
 ".claude/hooks/" = "scripts/hooks/"
 
+# 自动检查看不出改动的原作者文件：保护脚本是整份重写，其余已删除。值是最近一次人工移植时的版本，
+# 用 `git rev-parse <原作者提交>:<路径>` 取得。先移植，再更新；去向见 AGENTS.md 的对照表。
+[hand_ported]
+".claude" = "95cbf347ea679a8ad1a399335f9c17d3bb07a0ca"
+"settings.json" = "52426e689655465362571e692b9e17af2c7511ca"
+
 # 逐段拆分：原入口和 CLAUDE.md 的每一段 → 新位置。想知道某一章搬去了哪里，在这里搜它的标题。
 #
 # 每一项写一段的开头：章节写完整的标题行，章节中间切开的写到能认出来为止。

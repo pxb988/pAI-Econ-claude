@@ -1,3 +1,55 @@
+# 自用版：`econ-theory` skill
+
+> 这是 [maxwell2732/pAI-Econ-claude](https://github.com/maxwell2732/pAI-Econ-claude) 的 fork，把原作者的理论建模流程整理成一个可以装进论文文件夹的 Claude Code skill。研究流程沿用原作者的设计，署名和许可证不变。
+>
+> 本节以下是原作者的 README 原文，其中的安装方法、命令和文件路径不适用于这个版本。
+
+**安装。** 需要 Node.js。在论文文件夹里运行：
+
+```bash
+npx skills add pxb988/pAI-Econ-claude --project --agent claude-code --gitignore
+```
+
+每个论文文件夹各装一次、各自更新，互不影响。
+
+**更新。** 在同一个文件夹里运行。研究工作区和 Lean 设置不在 skill 里，更新不会动它们：
+
+```bash
+npx skills update econ-theory --project
+```
+
+**启动。** 在论文文件夹或它的子文件夹里打开 Claude Code，输入：
+
+```text
+/econ-theory "你的经济学想法"
+/econ-theory empirical-companion "已有的实证结果，和想解释的机制"
+```
+
+第一条从想法出发发展理论，第二条为已经完成的实证结果配一个最小的模型。每次研究的全部文件放在一个研究工作区里，建在你启动 Claude Code 的那个文件夹的 `Exploration/` 下，默认不进入 git 提交。
+
+**隔天续做。** 重新打开对话后，先输入这一条，再说别的：
+
+```text
+/econ-theory --resume Exploration/Project_001_示例
+```
+
+- 在输入它之前，保护是关的。保护用来防止常见误操作，例如覆盖原始想法、改写已记录的证据、绕过次数限制直接运行 Lean；它不是无法绕过的安全措施。
+- 第一次续做时，Claude Code 可能会弹出几次命令批准请求，用来核对文件夹位置和编译 PDF。
+
+**Lean 验证是可选的。** 不装也能走完整个流程。要用的话需另外安装 Lean 和 Mathlib，约占 10.8 GB，全机共用一份，步骤见 [Lean 说明](skills/econ-theory/scripts/lean_verification/README.md)。
+
+**新旧命令对照**
+
+| 原作者的写法 | 这个版本 |
+|---|---|
+| `git clone …`，在仓库里打开 Claude Code | 用上面的命令装进论文文件夹，在论文文件夹里打开 |
+| `/theoretical-economics-claude-skill "想法"` | `/econ-theory "想法"` |
+| `/theoretical-economics-claude-skill --task 文件` | `/econ-theory --task 文件` |
+| `/theoretical-economics-claude-skill --resume 工作区` | `/econ-theory --resume 工作区` |
+| `/mode empirical-companion "结果"` | `/econ-theory empirical-companion "结果"` |
+
+---
+
 <a href="https://doi.org/10.5281/zenodo.20686025"><img src="https://zenodo.org/badge/1268830527.svg" alt="DOI"></a>
 # pAI-Econ-claude
 

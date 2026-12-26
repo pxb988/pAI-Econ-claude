@@ -1,3 +1,17 @@
+# Personal fork: the `econ-theory` skill
+
+> This is a fork of [maxwell2732/pAI-Econ-claude](https://github.com/maxwell2732/pAI-Econ-claude), repackaged as a Claude Code skill that installs into a single paper folder. Everything below this section is the original author's README; its installation steps, commands and file paths do not apply to this version.
+
+Run this in the paper folder (needs Node.js):
+
+```bash
+npx skills add pxb988/pAI-Econ-claude --project --agent claude-code --gitignore
+```
+
+Then start Claude Code there and type `/econ-theory "your idea"`. Updating, resuming and the old-to-new command table are at the top of the [Chinese README](./README.md).
+
+---
+
 <a href="https://doi.org/10.5281/zenodo.20686025"><img src="https://zenodo.org/badge/1268830527.svg" alt="DOI"></a>
 # pAI-Econ-claude
 
