@@ -91,6 +91,9 @@ Do any proof steps contradict the model's assumptions or the proposition's state
 
 ### Check 3 — Assumption Usage
 Does each step correctly cite the assumptions it uses (from assumption_audit.md)? Complete `verification_record.json → assumptions` for each claim: `declared`, `used`, `required_for_strength`, `undeclared_but_used`, `declared_but_unused`.
+
+**Follow every citation back.** `used` includes what a proof takes in through what it cites. Where a step relies on another proposition or lemma, add every assumption that result uses for the part relied on, and follow its own citations the same way. Where a step uses a definition that is only well defined under an assumption, add that assumption. An inherited assumption is left out only if the claim's own hypotheses imply it; say how. It counts as declared if the claim says it holds under all the model's assumptions; a claim that lists its assumptions has to list this one too. Do this for CORE, SUPPORTING and EXTENSION claims alike, and name in the gate file the result each inherited assumption came through. Work from the proof, not from the list the claim already carries.
+
 - **PASS:** Steps reference the assumptions they rely on, and `undeclared_but_used` is empty
 - **WARNING:** An undeclared assumption is load-bearing for a SUPPORTING or EXTENSION claim only
 - **FAIL:** `undeclared_but_used` is non-empty for a CORE claim (trigger FT-5), **regardless of how the step is annotated**

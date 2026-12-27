@@ -40,6 +40,16 @@ Read the claim's `entailment_ledger` and `support_checklist` from `verification_
 
 Where the ledger returned every link `OK` and no `MISSING` support item, the search is still required. Direct it at the claim's binding assumption and at its corners, in that order.
 
+### Settings the claim leaves unstated
+
+A claim can be true in the setting its proof has in mind and false in one its text allows. Do this for **every claim**, CORE, SUPPORTING and EXTENSION, since an extension often brings a setting of its own.
+
+1. List the features of the setting that the proof uses: the number of agents, candidates or periods; a finite or infinite horizon; discounting; whether exit or returning to an earlier option is allowed; the order of moves; how a tie is broken; what an expectation conditions on; how an aggregate is formed.
+2. Mark each one stated or unstated. It is stated if the claim's text, its hypotheses, an assumption the text says holds throughout, or the model as set out in `model_primitives.md` fixes it. For an extension that departs from that model, only the claim's own text counts for what departs.
+3. For each unstated one, build an instance in which it takes another value the text allows (three candidates instead of an unlimited supply, a last period, a tie broken the other way) and evaluate the hypotheses and the conclusion there. This is an executed attempt in the sense of the next section, required for non-CORE claims too. Record it as an entry of its own in `counterexample_tests`, with `target: "unstated setting: <feature>"`; it does not stand in for the ledger-directed search.
+
+If the conclusion fails, every written hypothesis holds at that instance, so it is `COUNTEREXAMPLE FOUND` and the existing rule applies, with stating the setting as the natural fix to offer at HiL-6. If the conclusion survives, record the instance, and list the setting at HiL-6 as one the claim should state unless the proof is shown to work without it.
+
 ### What counts as executed
 
 One of the following, per CORE claim:
@@ -57,7 +67,7 @@ Either way, record the result in `verification_record.json → counterexample_te
 | `NO COUNTEREXAMPLE FOUND` | the search space stated: which parameters were varied, over what ranges, at what resolution, and which structures were tried. Absence of an instance over a stated space is evidence about the search and promotes nothing. |
 | `SEARCH NOT PERFORMED` | a reason. A skipped search is recorded rather than omitted. A CORE claim carrying this value may not reach `VERIFIED` at any later gate; it may reach `CONDITIONALLY VALID`. |
 
-**Non-CORE claims:** the executable attempt is recommended. Where it is skipped, record `SEARCH NOT PERFORMED` with the reason.
+**Non-CORE claims:** the ledger-directed attempt is recommended. Where it is skipped, record `SEARCH NOT PERFORMED` with the reason. An attempt that "Settings the claim leaves unstated" calls for may not be skipped.
 
 **A found counterexample does not end the stage.** Continue the prose battery on the remaining claims, then present everything at HiL-6 together.
 
@@ -188,6 +198,13 @@ Report: "INCONCLUSIVE — [Attempt type]. Could not determine in this case; reco
 **Result:** COUNTEREXAMPLE FOUND / NO COUNTEREXAMPLE FOUND / SEARCH NOT PERFORMED
 **Search space (if NONE FOUND):** [parameters varied, ranges, resolution, structures tried]
 **Reason (if NOT PERFORMED):** [the reason]
+
+### Attempt 0b: Unstated settings (every claim)
+| Setting the proof uses | Stated where? (or UNSTATED) | Instance with another value | Conclusion there |
+|------------------------|-----------------------------|-----------------------------|------------------|
+
+**Result:** COUNTEREXAMPLE FOUND / NO COUNTEREXAMPLE FOUND / NOTHING UNSTATED
+**To state at HiL-6:** [settings, or "none"]
 
 ### Attempt 1: Two-Type Reduction
 **Tried:** [Describe the minimal case]

@@ -10,6 +10,7 @@ Stage 10, immediately after `outputs/manuscript.tex` is written and BEFORE the f
 - `outputs/manuscript.tex` (primary object under review)
 - `outputs/manuscript_skeleton.md`
 - `outputs/candidate_propositions.md`
+- `outputs/economic_interpretation.md` (Check M7)
 - `outputs/proof_sketches.md`
 - `outputs/model_primitives.md`
 - `outputs/assumption_audit.md`
@@ -61,7 +62,7 @@ cite it in the ledger lines it supports.
 ---
 
 ## Review Protocol
-Work through the manuscript top to bottom. Run the six checks below on every displayed equation and every theorem-like environment (`definition`, `assumption`, `lemma`, `proposition`, `corollary`, `remark`).
+Work through the manuscript top to bottom. Run the seven checks below: M1–M6 on every displayed equation and every theorem-like environment (`definition`, `assumption`, `lemma`, `proposition`, `corollary`, `remark`), M7 on the prose around them.
 
 For Check M2, derive first and compare second: write out your own derivation from the model primitives BEFORE re-reading the manuscript's version, then compare term by term. Reading the manuscript's algebra first anchors you to its errors.
 
@@ -127,19 +128,36 @@ Also verify the three claim-status rules from `references/stage-execution.md →
 
 **Counterexample search status.** Read `counterexample_tests` for every CORE claim in the manuscript. A CORE claim whose entry against the **current** text is `SEARCH NOT PERFORMED`, or which has no entry against the current text, may not hold or reach `VERIFIED`. It may hold `CONDITIONALLY VALID` with its conditions printed in the statement, or `NOT VERIFIED` and appear only as a labelled conjecture. A claim carrying `VERIFIED` on the strength of a search that ran against text the revision replaced is a DISCREPANCY (SUBSTANTIVE) under this check, and the record is corrected to `NOT VERIFIED` rather than the claim being re-blessed here. Gate 4R is where a revised claim's search status is meant to be settled; this check is the backstop for a claim that reached print without passing through it.
 
+### Check M7 — Prose Summaries against the Claims
+
+A correct proposition can still be oversold in the sentence that sums it up, and M1–M6 do not read that sentence. Go through the abstract, introduction, conclusion, predictions, welfare and policy discussion, and the text and remarks around each result. List every sentence that states a result of the model. For each, name the claim it rests on, or the numerical result that Stage 10 allows into the paper, and compare it with that claim **as printed**:
+
+1. **Conditions.** Does the sentence hold only under a condition it leaves out? Include the conditions of a `CONDITIONALLY VALID` claim and any setting the claim fixes, such as the number of agents or periods.
+2. **Range.** Does it speak of all parameters, agents, periods or markets where the claim covers some? Does it say "always", "only" or "optimal", or use a strict comparison, where the claim says less?
+3. **Comparison.** Is the benchmark the claim's own: the same alternative, with the same things held fixed?
+
+A sentence need not repeat every condition of its claim. It may point to the proposition or name the case it is about ("when costs are high"). It fails when a reader who sees only that sentence would believe something the claim does not say.
+
+- **PASS:** every sentence rests on a named claim and says no more than it does
+- **DISCREPANCY (LOW):** the sentence says more than its claim, and narrowing it cures that. Narrow it with the claim's own conditions, range and benchmark, and change nothing else. Do not pause
+- **DISCREPANCY (SUBSTANTIVE):** narrowing does not cure it: nothing in the paper supports the sentence, or the narrowed sentence would give up a contribution the paper announces. Besides the standard choices, offer to cut the sentence or to mark it as a conjecture; either one edits prose only, needs no loopback, and ends with this check run again on that passage
+
+After narrowing, compare the new sentence with the claim once more, and keep the abstract within 150 words.
+
 ## Correction Protocol (differs from other gates)
 Low-level mathematical errors are objective; fixing them requires no researcher judgment, so this gate corrects them directly instead of pausing the pipeline.
 
 1. **TYPO-LEVEL** (LaTeX slips, symbol typos with unambiguous intent): fix directly in `manuscript.tex`; log in the error table.
-2. **LOW** (mislabels caught by M1, DISCREPANCY (LOW) on M2, notation conflicts on M3): fix in `manuscript.tex` AND back-propagate the same fix to the source files (`manuscript_skeleton.md`, `candidate_propositions.md`, `proof_sketches.md`) so the workspace stays consistent. Log in the error table. After fixing, re-run Check M2 on every corrected passage.
-3. **SUBSTANTIVE** (DISCREPANCY (SUBSTANTIVE) on M2 or M6; an M4 failure where the proof fails to establish the claim, strictness included; an M5 violation that undermines a result; an M5 satisfiability failure): do NOT silently fix. This is a gate FAIL. Present it through the standard gate-failure protocol and wait for the researcher. Recommended loopback: Stage 6 if the proposition is wrong as stated, Stage 7 if the proof is wrong.
+2. **LOW** (mislabels caught by M1, DISCREPANCY (LOW) on M2, notation conflicts on M3, overstated prose on M7): fix in `manuscript.tex` AND back-propagate the same fix to the source files (`manuscript_skeleton.md`, `candidate_propositions.md`, `proof_sketches.md`; for M7, `manuscript_skeleton.md` and `economic_interpretation.md`) so the workspace stays consistent. Log in the error table. After fixing, re-run Check M2 on every corrected passage.
+3. **SUBSTANTIVE** (DISCREPANCY (SUBSTANTIVE) on M2, M6 or M7; an M4 failure where the proof fails to establish the claim, strictness included; an M5 violation that undermines a result; an M5 satisfiability failure): do NOT silently fix. This is a gate FAIL. Present it through the standard gate-failure protocol and wait for the researcher. Recommended loopback: Stage 6 if the proposition is wrong as stated, Stage 7 if the proof is wrong.
 
 Reclassifying a statement under M1 counts as LOW only when the content is untouched. If removing a mislabeled "proposition" leaves the paper without enough genuine CORE results, that is SUBSTANTIVE: flag it and recommend loopback to Stage 6.
 
 ### Limits on the self-correction authority
 
-The authority above covers notation, labels, LaTeX, and algebra slips that change no claim's direction. It does **not** extend to:
+The authority above covers notation, labels, LaTeX, algebra slips that change no claim's direction, and narrowing a prose summary to its claim under M7. It does **not** extend to:
 
+- any M7 edit inside a theorem-like environment other than a `remark`, or inside a proof, and any that makes a sentence say more than before. The claim is the fixed side of that comparison;
 - any change to a claim's hypotheses, quantifiers, or strictness;
 - any reclassification of a statement that reduces the count of genuine CORE results;
 - any edit that would resolve an M6 ledger `FAIL` or `GAP`, or an M5 satisfiability failure.
@@ -184,6 +202,10 @@ Write the gate result to `gates/gate-06-math-review.md`:
 |---|-----------------------------------|-------|----------|-------------|--------------|
 | 1 | Proposition 2 | M1 | LOW | Market-clearing condition labeled as a proposition | Moved into the equilibrium definition; propositions renumbered |
 | ... | | | | | |
+
+**Prose summaries (M7):** [n sentences compared; k narrowed]
+| # | Location | Sentence | Claim | Conditions | Range | Comparison | Narrowed to (or "unchanged") |
+|---|----------|----------|-------|------------|-------|------------|------------------------------|
 
 **Substantive issues (if FAIL):**
 [Specific description with the affected statement and the conflicting re-derivation]

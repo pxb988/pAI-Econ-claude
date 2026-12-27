@@ -27,6 +27,7 @@ This gate runs on **revised claims only**. Build the scope list mechanically, be
 1. Every claim whose `claim_text_sha256` differs from the value recorded at its last `gate_decision`.
 2. Every claim created after Gate 4 by a `WEAKEN` / `MODIFY ASSUMPTION` / `SPLIT INTO REGIMES` / `ACCEPT AS BOUNDARY` / relabel resolution at HiL-6 or at HiL-N3.
 3. Every claim whose `depends_on` names a claim in (1) or (2).
+4. After a change to a finished paper, every claim that rests on a changed definition or assumption, even where its text is the same (`references/completion.md → Changes after the Paper Is Finished`). Its words now mean something else: set it to `NOT VERIFIED`, keep its ID, and run R2–R5 and R7 in full. `NO ALGEBRA CHANGED` is not available for it in R5.
 
 A split proposition's regimes are **separate claims**, each with its own ID and its own entry, and each is checked separately. A claim restated in parts is one claim per part.
 
@@ -74,7 +75,7 @@ A weakened claim often inherits the old sketch unchanged. That is acceptable whe
 
 ### Check R3 — Assumption usage on the revised statement (Gate 4 Check 3, on changed text)
 
-Recompute, for the new text: `declared`, `used`, `required_for_strength`, and `undeclared_but_used = used \ declared`.
+Recompute, for the new text: `declared`, `used`, `required_for_strength`, and `undeclared_but_used = used \ declared`. As in Gate 4 Check 3, `used` includes what the proof inherits from the results and definitions it cites.
 
 A narrowing resolution adds hypotheses. Each added hypothesis must be present in `assumption_audit.md` with an economic justification, and the justification may not be the sign or the result it rescues.
 

@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_entry import read
+from test_entry import read, section
 from test_start_workspace import SHELLS, command, run
 
 COMPLETION = "references/completion.md"
@@ -88,7 +88,7 @@ class Order(unittest.TestCase):
     """收尾中途停下，记录里不能已经是“完成”。"""
 
     def test_finished_is_set_in_the_last_step_only(self):
-        text = read(COMPLETION)
+        text = section(read(COMPLETION), "## Completion")
         self.assertEqual(len(re.findall(r'"finished": true', text)), 1)
         steps = re.split(r"^(?=\d+[a-z]?\. )", text, flags=re.M)
         self.assertIn('"finished": true', steps[-1])

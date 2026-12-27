@@ -1,6 +1,6 @@
 ## Completion
 
-**Resuming here.** Do step 1b first. It stops here as usual, except for a claim whose decision is already in `logs/stage-log.md`: do not ask about that one again. Then start at the first step whose record is missing: step 2, `outputs/references_verified.md`; step 3b, `outputs/manuscript.tex`; step 3c, `gate_results.gate_6`. If a stage was re-run after a loop-back, records and files from before it do not count. After a Gate 6 `FAIL` that was sent back to an earlier stage, that covers `outputs/references_verified.md`, `outputs/manuscript.tex` and the Gate 6 result: once Stage 10 is done again, start at step 2 and write the manuscript anew in step 3b. Do not review or patch the old one. If Gate 6 passed and `pdf_generation` is `null`, `"failed"` or missing, go to step 3d; if it is `"success"`, go to step 4. Compile `outputs/manuscript.tex` as Gate 6 reviewed it: do not rewrite, reformat or extend it, and do not repeat the steps before. If you find an error in its mathematics, stop and tell the researcher. If you only think it could be longer or better, finish steps 3d to 5 first, then say so. After `"failed"`, compile once before anything else, since the researcher may have fixed it; if it fails again, follow step 3f.
+**Resuming here.** If the log has a `[CHANGE AFTER COMPLETION]` line and not every step it lists is logged after it, go to **Changes after the Paper Is Finished** and continue at the first one missing; the rest of this paragraph is for a run without one. Do step 1b first. It stops here as usual, except for a claim whose decision is already in `logs/stage-log.md`: do not ask about that one again. Then start at the first step whose record is missing: step 2, `outputs/references_verified.md`; step 3b, `outputs/manuscript.tex`; step 3c, `gate_results.gate_6`. If a stage was re-run after a loop-back, records and files from before it do not count. After a Gate 6 `FAIL` that was sent back to an earlier stage, that covers `outputs/references_verified.md`, `outputs/manuscript.tex` and the Gate 6 result: once Stage 10 is done again, start at step 2 and write the manuscript anew in step 3b. Do not review or patch the old one. If Gate 6 passed and `pdf_generation` is `null`, `"failed"` or missing, go to step 3d; if it is `"success"`, go to step 4. Compile `outputs/manuscript.tex` as Gate 6 reviewed it: do not rewrite, reformat or extend it, and do not repeat the steps before. If you find an error in its mathematics, stop and tell the researcher. If you only think it could be longer or better, finish steps 3d to 5 first, then say so. After `"failed"`, compile once before anything else, since the researcher may have fixed it; if it fails again, follow step 3f.
 
 When Stage 10 completes:
 1. Leave `"finished": false` in `state.json` until step 5
@@ -126,6 +126,7 @@ For each, please choose:
       - **Statement classification**: equilibrium conditions, FOCs, definitions, and identities must NOT sit in `proposition`/`lemma`/`corollary` environments; every theorem-like environment must contain the kind of statement its label claims.
       - **Independent re-derivation**: re-derive every displayed derivation (FOCs, closed forms, comparative-statics signs) from `model_primitives.md` WITHOUT consulting the manuscript's steps, then compare term by term.
       - **Notation consistency**, **statement–proof match**, and **domain/boundary sanity**.
+      - **Prose summaries**: compare every sentence that states a result with the claim it rests on, and narrow any that says more. Show the researcher each narrowed sentence, before and after, without pausing, and carry the change into `manuscript_skeleton.md` and `economic_interpretation.md`.
 
       Fix TYPO-LEVEL and LOW errors directly and back-propagate the fixes to `manuscript_skeleton.md`, `candidate_propositions.md`, and `proof_sketches.md`. A SUBSTANTIVE error (wrong sign or content under re-derivation, proof that fails to establish its claim) is a gate FAIL: apply the standard gate-failure protocol (`references/gate-rules.md → Quality Gate Logic`) and do NOT compile. Write the verdict to `gates/gate-06-math-review.md`, log it in `logs/stage-log.md`, and record `gate_results.gate_6` in `state.json`. Compile only on PASS or PASS WITH CORRECTIONS.
 
@@ -208,3 +209,23 @@ For each, please choose:
 ```
 
 5. Set `"finished": true` in `state.json`. This is the last step of the run.
+
+## Changes after the Paper Is Finished
+
+Use this once the paper has its PDF and the researcher asks for a change. Change nothing they did not ask for.
+
+| What changes | What to redo, in this order |
+|---|---|
+| Wording only: no claim, condition, number or reference changes | edit `manuscript.tex`; Gate 6 on the changed passages; compile |
+| A reference is added or replaced | step 2 for it; if it bears on what is new, or on where the model comes from, update `literature_positioning.md` and run Gate 1 and Gate 2c again; edit `manuscript.tex`; Gate 6 on the changed passages; compile |
+| The text of a claim | the researcher must approve the new text first; update `candidate_propositions.md`, where it gets a new ID; Stage 7 for it if the argument changes; Stage 8's search on it and every claim that depends on it; HiL-6 if that finds something to decide; Gate 4R on the same claims; the Gate 4 status pass for the rest; Stage 9 and Gate 5 on what the paper says about them; step 1b; edit `manuscript.tex`; Gate 6; compile |
+| A definition or assumption | list every claim that uses it, directly or through a result it cites; update `model_primitives.md` and `assumption_audit.md`; Gate 2 and Gate 3 again; then the row above for every listed claim. One whose own text stays the same keeps its ID and needs no new approval, but it goes back to `NOT VERIFIED`, gets a new derivation and goes through Gate 4R all the same |
+| The mechanism, timing, payoffs or equilibrium concept | go back to Stage 4 and run everything from there, as for any decision to re-run a stage |
+
+1. **Classify.** Take the lowest row that fits, and when in doubt the lower one. For several changes at once, combine their rows and run each step once, in pipeline order.
+2. **Ask.** Before touching a file, tell the researcher in plain words which kind of change this is, which claims it reaches and what you will redo, then wait for the researcher's yes. For a claim, show the old and new text side by side.
+3. **Archive.** Copy `manuscript.tex`, `manuscript.pdf`, `state.json`, `verification_record.json` and every other file the change will touch to `logs/superseded_rev<N>/`, `<N>` being the next free number.
+4. **Record.** Log `[CHANGE AFTER COMPLETION] <ts> | <what changes> | redo: <every step above that applies, in order, edits to files included> | archive: <folder> | researcher: <their words>` and set `"finished": false`. Only the listed steps are open again; all other records and files stand. The last row is the exception: it voids everything from Stage 4 on.
+5. **Redo** the listed steps, each by its own rules, and log each one, edits included. Replace a gate's old verdict only with its new one. If a gate fails, stop and use the standard protocol. If the change turns out to belong to a lower row, stop and ask again.
+6. **Lean and numerics.** An approved Lean statement counts for a changed claim only if it still says what the claim now says. Do not edit it to make it fit: a new statement needs the researcher's approval as in Stage 7a, and without one the claim goes on without Lean evidence. A Stage 7b figure or number that rests on what changed is out of date: ask whether to run it again under Stage 7b's approvals or to take it out of the paper.
+7. Compile by step 3d, print what changed and what was checked again, then do step 5 of `## Completion`.

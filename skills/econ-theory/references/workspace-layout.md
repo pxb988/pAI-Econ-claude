@@ -137,5 +137,6 @@ Exploration/
     │   ├── gate-06-math-review.md               # Stage 10 completion (manuscript.tex written, before PDF)
     │   └── gate-ec-empirical-alignment.md       # After Stage 6 ← empirical-companion mode only
     └── logs/
-        └── stage-log.md                         # Running progress log
+        ├── stage-log.md                         # Running progress log
+        └── superseded_rev<N>/                   # Old copies kept before a change to a finished paper
 ```

@@ -1,0 +1,360 @@
+# 试跑一篇论文后补的三处规则：正文总结与命题对照、命题没写明的前提、论文写完后的改动从哪一步重来。
+# 试跑里三处都出过错：命题 3、7、9 漏列假设，扩展命题没写明候选人不限，几处总结比命题宽，小改没有写明重做范围。
+# 证据标准、阶段和闸门的数量都不变。格式见 AGENTS.md 的“有意改动清单”。
+
+# —— 1. 正文总结与命题对照（闸门 6）——
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "检查从六项变成七项；第七项看的是正文，不是公式和命题环境"
+before = '''
+Run the six checks below on every displayed equation and every theorem-like environment (`definition`, `assumption`, `lemma`, `proposition`, `corollary`, `remark`).'''
+after = '''
+Run the seven checks below: M1–M6 on every displayed equation and every theorem-like environment (`definition`, `assumption`, `lemma`, `proposition`, `corollary`, `remark`), M7 on the prose around them.'''
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "新增第七项检查：正文每句讲结果的话都要对回具体命题"
+before = '''
+## Correction Protocol (differs from other gates)
+'''
+after = '''
+### Check M7 — Prose Summaries against the Claims
+
+A correct proposition can still be oversold in the sentence that sums it up, and M1–M6 do not read that sentence. Go through the abstract, introduction, conclusion, predictions, welfare and policy discussion, and the text and remarks around each result. List every sentence that states a result of the model. For each, name the claim it rests on, or the numerical result that Stage 10 allows into the paper, and compare it with that claim **as printed**:
+
+1. **Conditions.** Does the sentence hold only under a condition it leaves out? Include the conditions of a `CONDITIONALLY VALID` claim and any setting the claim fixes, such as the number of agents or periods.
+2. **Range.** Does it speak of all parameters, agents, periods or markets where the claim covers some? Does it say "always", "only" or "optimal", or use a strict comparison, where the claim says less?
+3. **Comparison.** Is the benchmark the claim's own: the same alternative, with the same things held fixed?
+
+A sentence need not repeat every condition of its claim. It may point to the proposition or name the case it is about ("when costs are high"). It fails when a reader who sees only that sentence would believe something the claim does not say.
+
+- **PASS:** every sentence rests on a named claim and says no more than it does
+- **DISCREPANCY (LOW):** the sentence says more than its claim, and narrowing it cures that. Narrow it with the claim's own conditions, range and benchmark, and change nothing else. Do not pause
+- **DISCREPANCY (SUBSTANTIVE):** narrowing does not cure it: nothing in the paper supports the sentence, or the narrowed sentence would give up a contribution the paper announces. Besides the standard choices, offer to cut the sentence or to mark it as a conjecture; either one edits prose only, needs no loopback, and ends with this check run again on that passage
+
+After narrowing, compare the new sentence with the claim once more, and keep the abstract within 150 words.
+
+## Correction Protocol (differs from other gates)
+'''
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "说过头的总结归入可以直接改的一级；同一句话在源文件里也要改"
+before = '''
+notation conflicts on M3): fix in `manuscript.tex`'''
+after = '''
+notation conflicts on M3, overstated prose on M7): fix in `manuscript.tex`'''
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "总结句的来源还有经济解释这份文件"
+before = '''
+(`manuscript_skeleton.md`, `candidate_propositions.md`, `proof_sketches.md`) so the workspace stays consistent.'''
+after = '''
+(`manuscript_skeleton.md`, `candidate_propositions.md`, `proof_sketches.md`; for M7, `manuscript_skeleton.md` and `economic_interpretation.md`) so the workspace stays consistent.'''
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "收窄解决不了的才停下来问"
+before = '''
+3. **SUBSTANTIVE** (DISCREPANCY (SUBSTANTIVE) on M2 or M6;'''
+after = '''
+3. **SUBSTANTIVE** (DISCREPANCY (SUBSTANTIVE) on M2, M6 or M7;'''
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "把收窄正文总结写进自行修改的权限"
+before = '''
+The authority above covers notation, labels, LaTeX, and algebra slips that change no claim's direction. It does **not** extend to:
+'''
+after = '''
+The authority above covers notation, labels, LaTeX, algebra slips that change no claim's direction, and narrowing a prose summary to its claim under M7. It does **not** extend to:
+
+- any M7 edit inside a theorem-like environment other than a `remark`, or inside a proof, and any that makes a sentence say more than before. The claim is the fixed side of that comparison;'''
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "输出里列出每句总结对应的命题和改动，研究者能逐句看到"
+before = '''
+**Substantive issues (if FAIL):**
+[Specific description with the affected statement and the conflicting re-derivation]
+'''
+after = '''
+**Prose summaries (M7):** [n sentences compared; k narrowed]
+| # | Location | Sentence | Claim | Conditions | Range | Comparison | Narrowed to (or "unchanged") |
+|---|----------|----------|-------|------------|-------|------------|------------------------------|
+
+**Substantive issues (if FAIL):**
+[Specific description with the affected statement and the conflicting re-derivation]
+'''
+
+[[change]]
+file = "references/completion.md"
+reason = "收尾步骤里的闸门 6 摘要要包括新检查，并把改动列给研究者看"
+before = '''
+      - **Notation consistency**, **statement–proof match**, and **domain/boundary sanity**.
+'''
+after = '''
+      - **Notation consistency**, **statement–proof match**, and **domain/boundary sanity**.
+      - **Prose summaries**: compare every sentence that states a result with the claim it rests on, and narrow any that says more. Show the researcher each narrowed sentence, before and after, without pausing, and carry the change into `manuscript_skeleton.md` and `economic_interpretation.md`.
+'''
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "闸门规则里的同一条例外要一致"
+before = '''
+a result's sign or content contradicted by independent re-derivation, a proof that fails to establish its claim) trigger the standard gate-failure protocol above.'''
+after = '''
+a result's sign or content contradicted by independent re-derivation, a proof that fails to establish its claim) trigger the standard gate-failure protocol above. A prose summary that says more than its claim (Check M7) is LOW where narrowing the sentence cures it, and SUBSTANTIVE otherwise.'''
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "自行修改的权限范围要一致"
+before = '''
+The self-correction authority covers notation, labels, LaTeX, and algebra slips that change no claim's direction. It does NOT extend to:
+'''
+after = '''
+The self-correction authority covers notation, labels, LaTeX, algebra slips that change no claim's direction, and narrowing a prose summary to its claim under Check M7. It does NOT extend to:
+'''
+
+[[change]]
+file = "references/prompts/gate-06-math-review.md"
+reason = "收窄总结时要回写这份文件，列进输入"
+before = '''
+- `outputs/candidate_propositions.md`
+'''
+after = '''
+- `outputs/candidate_propositions.md`
+- `outputs/economic_interpretation.md` (Check M7)
+'''
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "限制清单与闸门 6 一致"
+before = '''
+- any edit that would resolve an Entailment Ledger `FAIL` or `GAP`.
+'''
+after = '''
+- any edit that would resolve an Entailment Ledger `FAIL` or `GAP`;
+- any M7 edit to a claim or a proof, or one that makes a sentence say more than before.
+'''
+
+# —— 2. 命题没写明的前提（闸门 4、4R、阶段 8）——
+
+[[change]]
+file = "references/prompts/gate-04-proof-integrity.md"
+reason = "引用别的命题时，那条命题的假设也算用到了；试跑里三条命题这样漏列"
+before = '''
+- **PASS:** Steps reference the assumptions they rely on, and `undeclared_but_used` is empty
+'''
+after = '''
+
+**Follow every citation back.** `used` includes what a proof takes in through what it cites. Where a step relies on another proposition or lemma, add every assumption that result uses for the part relied on, and follow its own citations the same way. Where a step uses a definition that is only well defined under an assumption, add that assumption. An inherited assumption is left out only if the claim's own hypotheses imply it; say how. It counts as declared if the claim says it holds under all the model's assumptions; a claim that lists its assumptions has to list this one too. Do this for CORE, SUPPORTING and EXTENSION claims alike, and name in the gate file the result each inherited assumption came through. Work from the proof, not from the list the claim already carries.
+
+- **PASS:** Steps reference the assumptions they rely on, and `undeclared_but_used` is empty
+'''
+
+[[change]]
+file = "references/prompts/gate-04r-revision-regate.md"
+reason = "改过的命题用同一个“用到”的定义"
+before = '''
+Recompute, for the new text: `declared`, `used`, `required_for_strength`, and `undeclared_but_used = used \ declared`.
+'''
+after = '''
+Recompute, for the new text: `declared`, `used`, `required_for_strength`, and `undeclared_but_used = used \ declared`. As in Gate 4 Check 3, `used` includes what the proof inherits from the results and definitions it cites.
+'''
+
+[[change]]
+file = "references/prompts/08-counterexample-finder.md"
+reason = "命题没写明的环境也要试着推翻；试跑里出错的是一条扩展命题，所以所有命题都查"
+before = '''
+### What counts as executed
+'''
+after = '''
+### Settings the claim leaves unstated
+
+A claim can be true in the setting its proof has in mind and false in one its text allows. Do this for **every claim**, CORE, SUPPORTING and EXTENSION, since an extension often brings a setting of its own.
+
+1. List the features of the setting that the proof uses: the number of agents, candidates or periods; a finite or infinite horizon; discounting; whether exit or returning to an earlier option is allowed; the order of moves; how a tie is broken; what an expectation conditions on; how an aggregate is formed.
+2. Mark each one stated or unstated. It is stated if the claim's text, its hypotheses, an assumption the text says holds throughout, or the model as set out in `model_primitives.md` fixes it. For an extension that departs from that model, only the claim's own text counts for what departs.
+3. For each unstated one, build an instance in which it takes another value the text allows (three candidates instead of an unlimited supply, a last period, a tie broken the other way) and evaluate the hypotheses and the conclusion there. This is an executed attempt in the sense of the next section, required for non-CORE claims too. Record it as an entry of its own in `counterexample_tests`, with `target: "unstated setting: <feature>"`; it does not stand in for the ledger-directed search.
+
+If the conclusion fails, every written hypothesis holds at that instance, so it is `COUNTEREXAMPLE FOUND` and the existing rule applies, with stating the setting as the natural fix to offer at HiL-6. If the conclusion survives, record the instance, and list the setting at HiL-6 as one the claim should state unless the proof is shown to work without it.
+
+### What counts as executed
+'''
+
+[[change]]
+file = "references/prompts/08-counterexample-finder.md"
+reason = "“建议做、可跳过”只适用于按检查表定向的那次搜索，不适用于新增的一步"
+before = '''
+**Non-CORE claims:** the executable attempt is recommended. Where it is skipped, record `SEARCH NOT PERFORMED` with the reason.'''
+after = '''
+**Non-CORE claims:** the ledger-directed attempt is recommended. Where it is skipped, record `SEARCH NOT PERFORMED` with the reason. An attempt that "Settings the claim leaves unstated" calls for may not be skipped.'''
+
+[[change]]
+file = "references/prompts/08-counterexample-finder.md"
+reason = "报告里留下逐项记录"
+before = '''
+**Reason (if NOT PERFORMED):** [the reason]
+
+### Attempt 1: Two-Type Reduction
+'''
+after = '''
+**Reason (if NOT PERFORMED):** [the reason]
+
+### Attempt 0b: Unstated settings (every claim)
+| Setting the proof uses | Stated where? (or UNSTATED) | Instance with another value | Conclusion there |
+|------------------------|-----------------------------|-----------------------------|------------------|
+
+**Result:** COUNTEREXAMPLE FOUND / NO COUNTEREXAMPLE FOUND / NOTHING UNSTATED
+**To state at HiL-6:** [settings, or "none"]
+
+### Attempt 1: Two-Type Reduction
+'''
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "阶段说明里也写明，免得只读这一节时漏掉"
+before = '''
+- Verification code written here may not import from `outputs/numerical_code/`;'''
+after = '''
+- **Every claim, whatever its role, is also tested in the settings its text leaves open** (number of agents or periods, exit, ties and the like): `references/prompts/08-counterexample-finder.md → Settings the claim leaves unstated`. Each such test is a further `counterexample_tests` entry.
+- Verification code written here may not import from `outputs/numerical_code/`;'''
+
+[[change]]
+file = "references/checkpoints.md"
+reason = "没被推翻但命题没写明的环境，也要让研究者看到并决定"
+before = '''
+  [CE_2] ...
+
+VERIFICATION STATUS'''
+after = '''
+  [CE_2] ...
+
+Settings a proof uses and its claim does not state (no counterexample found):
+  [P_n] — [setting] — I suggest: [state it in the claim / leave it, because …]
+
+VERIFICATION STATUS'''
+
+[[change]]
+file = "references/checkpoints.md"
+reason = "把环境写进命题也是一种改命题，要给出对应选项"
+before = '''
+  ACCEPT AS BOUNDARY      — Document as a boundary condition and proceed
+  DISCARD [P_n]           — Remove this proposition from the paper
+  SHOW EVIDENCE [P_n]     — Print the verification record, the search instance,'''
+after = '''
+  ACCEPT AS BOUNDARY      — Document as a boundary condition and proceed
+  DISCARD [P_n]           — Remove this proposition from the paper
+  STATE SETTING [P_n]     — Write a listed setting into the claim (a revised claim)
+  SHOW EVIDENCE [P_n]     — Print the verification record, the search instance,'''
+
+# —— 3. 论文写完后的改动（收尾说明）——
+
+[[change]]
+file = "SKILL.md"
+reason = "论文写完后的改动只重开日志里列出的步骤；没有这个例外，改一条命题会让阶段 7 以后全部作废"
+before = '''
+from that stage on, gates and checkpoints included.'''
+after = '''
+from that stage on, with gates and checkpoints; after the PDF, only what its change line lists.'''
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = '''
+2. Go down the `## Pipeline Overview` table, skipping'''
+after = '''
+2. Go down `## Pipeline Overview`, skipping'''
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = '''
+to the first stage, gate or checkpoint without a valid record in'''
+after = '''
+to the first step without a valid record in'''
+
+[[change]]
+file = "SKILL.md"
+reason = "腾出字符，意思不变"
+before = '''
+list conflicts and possible resume points, then'''
+after = '''
+list them and resume options, then'''
+
+[[change]]
+file = "references/prompts/gate-04r-revision-regate.md"
+reason = "定义或假设改了，文字没变的命题含义也变了，不能沿用旧状态"
+before = '''
+3. Every claim whose `depends_on` names a claim in (1) or (2).
+'''
+after = '''
+3. Every claim whose `depends_on` names a claim in (1) or (2).
+4. After a change to a finished paper, every claim that rests on a changed definition or assumption, even where its text is the same (`references/completion.md → Changes after the Paper Is Finished`). Its words now mean something else: set it to `NOT VERIFIED`, keep its ID, and run R2–R5 and R7 in full. `NO ALGEBRA CHANGED` is not available for it in R5.
+'''
+
+[[change]]
+file = "references/stage-execution.md"
+reason = "与 4R 的范围一致"
+before = '''
+Do not re-check claims whose text is unchanged.'''
+after = '''
+Do not re-check claims whose text is unchanged, except those that item 4 of the gate's scope list brings in.'''
+
+[[change]]
+file = "references/gate-rules.md"
+reason = "与 4R 的范围一致"
+before = '''
+and every claim depending on one of those. With an empty scope list'''
+after = '''
+every claim depending on one of those, and, after a change to a finished paper, every claim that rests on a changed definition or assumption. With an empty scope list'''
+
+[[change]]
+file = "references/workspace-layout.md"
+reason = "旧稿存档的位置写进目录说明"
+before = '''
+        └── stage-log.md                         # Running progress log
+'''
+after = '''
+        ├── stage-log.md                         # Running progress log
+        └── superseded_rev<N>/                   # Old copies kept before a change to a finished paper
+'''
+
+[[change]]
+file = "references/completion.md"
+reason = "改到一半中断时，重新打开要能接上，不能当成已经写完"
+before = '''
+**Resuming here.** Do step 1b first.'''
+after = '''
+**Resuming here.** If the log has a `[CHANGE AFTER COMPLETION]` line and not every step it lists is logged after it, go to **Changes after the Paper Is Finished** and continue at the first one missing; the rest of this paragraph is for a run without one. Do step 1b first.'''
+
+[[change]]
+file = "references/completion.md"
+reason = "原流程没写论文完成后的小改从哪一步重来，按严格读法要几乎全部重跑"
+before = '''
+5. Set `"finished": true` in `state.json`. This is the last step of the run.'''
+after = '''
+5. Set `"finished": true` in `state.json`. This is the last step of the run.
+
+## Changes after the Paper Is Finished
+
+Use this once the paper has its PDF and the researcher asks for a change. Change nothing they did not ask for.
+
+| What changes | What to redo, in this order |
+|---|---|
+| Wording only: no claim, condition, number or reference changes | edit `manuscript.tex`; Gate 6 on the changed passages; compile |
+| A reference is added or replaced | step 2 for it; if it bears on what is new, or on where the model comes from, update `literature_positioning.md` and run Gate 1 and Gate 2c again; edit `manuscript.tex`; Gate 6 on the changed passages; compile |
+| The text of a claim | the researcher must approve the new text first; update `candidate_propositions.md`, where it gets a new ID; Stage 7 for it if the argument changes; Stage 8's search on it and every claim that depends on it; HiL-6 if that finds something to decide; Gate 4R on the same claims; the Gate 4 status pass for the rest; Stage 9 and Gate 5 on what the paper says about them; step 1b; edit `manuscript.tex`; Gate 6; compile |
+| A definition or assumption | list every claim that uses it, directly or through a result it cites; update `model_primitives.md` and `assumption_audit.md`; Gate 2 and Gate 3 again; then the row above for every listed claim. One whose own text stays the same keeps its ID and needs no new approval, but it goes back to `NOT VERIFIED`, gets a new derivation and goes through Gate 4R all the same |
+| The mechanism, timing, payoffs or equilibrium concept | go back to Stage 4 and run everything from there, as for any decision to re-run a stage |
+
+1. **Classify.** Take the lowest row that fits, and when in doubt the lower one. For several changes at once, combine their rows and run each step once, in pipeline order.
+2. **Ask.** Before touching a file, tell the researcher in plain words which kind of change this is, which claims it reaches and what you will redo, then wait for the researcher's yes. For a claim, show the old and new text side by side.
+3. **Archive.** Copy `manuscript.tex`, `manuscript.pdf`, `state.json`, `verification_record.json` and every other file the change will touch to `logs/superseded_rev<N>/`, `<N>` being the next free number.
+4. **Record.** Log `[CHANGE AFTER COMPLETION] <ts> | <what changes> | redo: <every step above that applies, in order, edits to files included> | archive: <folder> | researcher: <their words>` and set `"finished": false`. Only the listed steps are open again; all other records and files stand. The last row is the exception: it voids everything from Stage 4 on.
+5. **Redo** the listed steps, each by its own rules, and log each one, edits included. Replace a gate's old verdict only with its new one. If a gate fails, stop and use the standard protocol. If the change turns out to belong to a lower row, stop and ask again.
+6. **Lean and numerics.** An approved Lean statement counts for a changed claim only if it still says what the claim now says. Do not edit it to make it fit: a new statement needs the researcher's approval as in Stage 7a, and without one the claim goes on without Lean evidence. A Stage 7b figure or number that rests on what changed is out of date: ask whether to run it again under Stage 7b's approvals or to take it out of the paper.
+7. Compile by step 3d, print what changed and what was checked again, then do step 5 of `## Completion`.'''

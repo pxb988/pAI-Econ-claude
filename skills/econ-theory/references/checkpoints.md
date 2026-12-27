@@ -379,6 +379,9 @@ Counterexamples found:
   [CE_1] Breaks [P_n] when [condition] — Severity: [HIGH/MED/LOW]
   [CE_2] ...
 
+Settings a proof uses and its claim does not state (no counterexample found):
+  [P_n] — [setting] — I suggest: [state it in the claim / leave it, because …]
+
 VERIFICATION STATUS
   ID     Role   Status           Indep.  Entailment    Search            Open obl.
   [P_n]  CORE   INVALID          I1      1 FAIL (L3)   FOUND             1
@@ -396,6 +399,7 @@ For each result-breaking counterexample, decide:
   WEAKEN CLAIM [P_n]      — Reduce the claim to avoid the broken case
   ACCEPT AS BOUNDARY      — Document as a boundary condition and proceed
   DISCARD [P_n]           — Remove this proposition from the paper
+  STATE SETTING [P_n]     — Write a listed setting into the claim (a revised claim)
   SHOW EVIDENCE [P_n]     — Print the verification record, the search instance,
                             and any derivation for one claim
 

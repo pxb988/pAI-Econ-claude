@@ -113,7 +113,7 @@ python3 -m unittest discover -s tests
 - 除 `test_upstream.py` 查仓库本身外，检查对象是装好的 skill：先把工作目录里未被 git 忽略的文件（含未提交的改动，不含 `.scratch/`）复制成一份干净来源，再用真实的 `npx skills add --project` 装进临时用户目录下的一个论文文件夹。
 - 新主题新建 `tests/test_<主题>.py`，用 `installed_skill.get()` 取装好的目录，用 `skill_entry.run_hooks()` 按 Claude Code 的方式触发 hook。
 - 安装前会确认所有安装目标都在临时目录内，安装后会确认真实用户目录里的 skill 和锁文件没有变化。
-- 自动检查只核对续做说明的文字，不核对 Claude 实际怎么做。改了续做说明后，用维护者本地的测试台 `.scratch/econ-theory-skill/resume-live/`（不提交）在各停点复测：`python3 -B live.py <结果目录> <模型> <情况,…> [次数]`，情况的名字见 `workspaces.py`。它会启动真实的 Claude 会话，产生费用。
+- 自动检查只核对续做说明的文字，不核对 Claude 实际怎么做。改了续做说明后，用维护者本地的测试台 `.scratch/econ-theory-skill/resume-live/`（不提交）在各停点复测：`python3 -B live.py <结果目录> <模型> <情况,…> [次数]`，情况的名字见 `workspaces.py` 和 `gaps.py`。它会启动真实的 Claude 会话，产生费用。
 
 ## 合并原作者的更新
 
@@ -196,7 +196,7 @@ python3 -m unittest discover -s tests
 - 提示“登记的原文出现 0 次”：原作者改了那处文字，去看他的新文字。本 fork 的改动仍然需要，就更新 `before` 和 `after`；他已经自己改好，就删掉这条登记，并采用他的写法。同一处可能登记了几次，后一条的 `before` 是前一条改完的样子。
 - 提示“有未登记的差异”：先查是不是移植时漏了或改错了；确实要保留的差异，经维护者同意后才登记。
 - 检查查不出的，对着第 1 步的清单再人工看一遍：移植后的保护脚本、入口前段的要点、`.gitignore`，以及他新增的章节是否真的会被流程读到。
-- 他改了阶段、检查点、收尾或状态字段时，核对本 fork 自己写的续做说明还对不对：`SKILL.md → Where to Continue`、`references/state-fields.md → Older Workspaces`、`references/completion.md` 开头的 “Resuming here”。这几段一有改动，就告诉维护者需要用真实会话复测，会产生费用。
+- 他改了阶段、检查点、收尾或状态字段时，核对本 fork 自己写的续做说明还对不对：`SKILL.md → Where to Continue`、`references/state-fields.md → Older Workspaces`、`references/completion.md` 开头的 “Resuming here” 和末尾的 “Changes after the Paper Is Finished”。这几段一有改动，就告诉维护者需要用真实会话复测，会产生费用。
 
 两条命令都通过，而且是在最后一次改动之后跑的，才算做完这一步。
 
